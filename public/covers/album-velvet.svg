@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+    <defs><linearGradient id="av" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#F97316"/><stop offset="55%" stop-color="#EF4444"/><stop offset="100%" stop-color="#1E3A8A"/></linearGradient></defs>
+    <rect width="400" height="400" fill="url(#av)"/>
+    <path d="M36 250 Q120 130 200 215 T364 165" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-opacity="0.85"/>
+    <path d="M36 280 Q120 160 200 245 T364 195" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-opacity="0.45"/>
+    <text x="36" y="356" fill="#FFFFFF" font-family="sans-serif" font-size="13" font-weight="700" letter-spacing="5">VELVET STATIC</text>
+  </svg>

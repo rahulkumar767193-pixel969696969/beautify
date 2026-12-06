@@ -1,0 +1,230 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --bg-foundation: #060711;
+    --bg-navy: #0a0d1d;
+    --glass-bg: rgba(15, 19, 38, 0.62);
+    --glass-bg-card: rgba(19, 24, 48, 0.58);
+    --glass-bg-card-hover: rgba(27, 34, 66, 0.76);
+    --glass-border: rgba(255, 255, 255, 0.11);
+    --glass-specular: rgba(255, 255, 255, 0.16);
+    --accent-purple: #a855f7;
+    --accent-blue: #3b82f6;
+    --accent-orange: #f97316;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    background-color: var(--bg-foundation);
+    color: #ffffff;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    letter-spacing: -0.02em;
+  }
+
+  .font-mono-num {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(168, 85, 247, 0.25);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(59, 130, 246, 0.45);
+}
+
+/* Premium Dark Black / Navy Canvas with Neon Purple, Electric Blue & Orange Ambient Wash */
+.liquid-canvas {
+  background-color: #060711;
+  background-image:
+    radial-gradient(ellipse 65% 45% at 10% 0%, rgba(168, 85, 247, 0.18), transparent 68%),
+    radial-gradient(ellipse 55% 40% at 88% 8%, rgba(59, 130, 246, 0.16), transparent 65%),
+    radial-gradient(ellipse 55% 40% at 50% 100%, rgba(249, 115, 22, 0.12), transparent 70%);
+}
+
+/* Approved Metallic Silver BEATIFY Logo */
+.chrome-gradient {
+  background: linear-gradient(135deg, #ffffff 0%, #c0c0c0 52%, #848484 100%);
+}
+
+.chrome-text {
+  background: linear-gradient(180deg, #ffffff 0%, #c0c0c0 70%, #8e8e8e 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Signature Neon Purple -> Electric Blue -> Orange Gradient */
+.beatify-accent-gradient,
+.blue-teal-gradient {
+  background: linear-gradient(135deg, #a855f7 0%, #3b82f6 52%, #f97316 100%);
+}
+
+/* Glassmorphism Surfaces */
+.liquid-glass {
+  background: linear-gradient(
+    145deg,
+    rgba(20, 25, 50, 0.68) 0%,
+    rgba(10, 12, 26, 0.78) 100%
+  );
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--glass-specular),
+    0 14px 36px rgba(0, 0, 0, 0.48);
+}
+
+.liquid-glass-player {
+  background: linear-gradient(
+    180deg,
+    rgba(18, 22, 44, 0.82) 0%,
+    rgba(8, 10, 22, 0.92) 100%
+  );
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid rgba(168, 85, 247, 0.24);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 18px 44px rgba(0, 0, 0, 0.65),
+    0 0 32px rgba(59, 130, 246, 0.14);
+}
+
+.liquid-glass-pill {
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.liquid-glass-pill:hover {
+  background: rgba(168, 85, 247, 0.14);
+  border-color: rgba(168, 85, 247, 0.42);
+  box-shadow: 0 0 14px rgba(168, 85, 247, 0.2);
+}
+
+.liquid-glass-input {
+  background: rgba(12, 16, 34, 0.68);
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.liquid-glass-input:focus {
+  background: rgba(16, 21, 43, 0.86);
+  border-color: rgba(168, 85, 247, 0.7);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 0 0 3px rgba(59, 130, 246, 0.2);
+}
+
+/* Glassmorphism Cards with Subtle Glowing Borders */
+.beatify-card {
+  position: relative;
+  background: linear-gradient(
+    155deg,
+    rgba(24, 30, 58, 0.62) 0%,
+    rgba(11, 14, 29, 0.72) 100%
+  );
+  backdrop-filter: blur(18px) saturate(155%);
+  -webkit-backdrop-filter: blur(18px) saturate(155%);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 10px 28px rgba(0, 0, 0, 0.38);
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.28s ease;
+}
+
+.beatify-card:hover {
+  background: linear-gradient(
+    155deg,
+    rgba(32, 40, 76, 0.74) 0%,
+    rgba(14, 18, 37, 0.82) 100%
+  );
+  border-color: rgba(168, 85, 247, 0.42);
+  transform: translateY(-3px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 16px 36px rgba(0, 0, 0, 0.52),
+    0 0 24px rgba(168, 85, 247, 0.18),
+    0 0 12px rgba(59, 130, 246, 0.14);
+}
+
+.liquid-control-active {
+  box-shadow:
+    0 0 20px rgba(168, 85, 247, 0.45),
+    0 0 10px rgba(59, 130, 246, 0.35),
+    0 0 6px rgba(249, 115, 22, 0.22);
+}
+
+/* Fallback for browsers without backdrop-filter */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .liquid-glass,
+  .liquid-glass-player,
+  .beatify-card {
+    background: #0f1326;
+  }
+  .liquid-glass-pill,
+  .liquid-glass-input {
+    background: #161b34;
+  }
+}
+
+/* Equalizer animation for active track */
+@keyframes beatify-eq {
+  0%,
+  100% {
+    transform: scaleY(0.28);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.eq-bar-1 {
+  animation: beatify-eq 0.9s ease-in-out infinite;
+  transform-origin: bottom;
+}
+.eq-bar-2 {
+  animation: beatify-eq 0.65s ease-in-out 0.2s infinite;
+  transform-origin: bottom;
+}
+.eq-bar-3 {
+  animation: beatify-eq 0.8s ease-in-out 0.35s infinite;
+  transform-origin: bottom;
+}

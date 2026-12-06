@@ -1,0 +1,28 @@
+# Environment & Secrets (keep .env.example trackable)
+.env
+.env.*
+backend/.env
+backend/.env.*
+!.env.example
+!backend/.env.example
+
+# Node / Vite
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+ENV/
+.pytest_cache/
+
+# OS / Editor / Deploy metadata
+.DS_Store
+Thumbs.db
+.vercel/

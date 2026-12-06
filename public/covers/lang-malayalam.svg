@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+    <defs><linearGradient id="lma" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0D9488"/><stop offset="55%" stop-color="#0EA5E9"/><stop offset="100%" stop-color="#1E40AF"/></linearGradient></defs>
+    <rect width="400" height="400" fill="url(#lma)"/>
+    <circle cx="295" cy="110" r="80" fill="#FFFFFF" fill-opacity="0.18"/>
+    <text x="34" y="310" fill="#FFFFFF" font-family="sans-serif" font-size="28" font-weight="800">MALAYALAM</text>
+    <text x="34" y="346" fill="#CCFBF1" font-family="sans-serif" font-size="14" font-weight="700" letter-spacing="4">MELODY &amp; INDIE</text>
+  </svg>

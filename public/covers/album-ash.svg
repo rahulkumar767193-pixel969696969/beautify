@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+    <defs><linearGradient id="aa" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#F59E0B"/><stop offset="55%" stop-color="#EA580C"/><stop offset="100%" stop-color="#B91C1C"/></linearGradient></defs>
+    <rect width="400" height="400" fill="url(#aa)"/>
+    <circle cx="200" cy="185" r="105" fill="#FFFFFF" fill-opacity="0.9"/>
+    <rect x="0" y="218" width="400" height="182" fill="#0F172A" fill-opacity="0.24"/>
+    <text x="56" y="352" fill="#FFFFFF" font-family="sans-serif" font-size="12" font-weight="700" letter-spacing="5">ASH &amp; IVORY</text>
+  </svg>
