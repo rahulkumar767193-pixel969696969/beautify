@@ -54,10 +54,10 @@ export function MusicPlayer() {
 
   const sourceLabel =
     currentTrack?.sourceType === 'youtube'
-      ? 'YouTube Full Video'
+      ? 'YouTube · Screen-On'
       : currentTrack?.sourceType === 'licensed'
-        ? 'Licensed Stream'
-        : 'BEATIFY Studio Demo';
+        ? 'Licensed · Background Audio'
+        : 'Studio Demo · Background Audio';
 
   return (
     <>
@@ -73,7 +73,9 @@ export function MusicPlayer() {
               />
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-semibold text-white truncate">{currentTrack.title}</p>
-                <p className="text-[11px] text-[#CBD5E1] truncate">{currentTrack.artistName}</p>
+                <p className="text-[11px] text-[#CBD5E1] truncate">
+                  {currentTrack.artistName} · {isYouTubeTrack ? 'YouTube (Screen-On)' : 'Background Audio'}
+                </p>
               </div>
             </div>
 

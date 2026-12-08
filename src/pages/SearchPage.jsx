@@ -356,11 +356,14 @@ export function SearchPage() {
           {showSongs && (
             <section className="space-y-3">
               <div className="flex items-center justify-between gap-4">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                   <Youtube className="w-5 h-5 text-[#F87171]" />
                   <h2 className="font-display text-lg font-bold text-white">
                     YouTube Music Videos ({ytItems.length})
                   </h2>
+                  <span className="text-[11px] px-2 py-0.5 rounded-full bg-white/[0.06] border border-white/10 text-[#9CA3AF]">
+                    Screen-on playback only
+                  </span>
                 </div>
 
                 {yt.configured && (yt.prevPageToken || yt.nextPageToken) && (
@@ -422,9 +425,14 @@ export function SearchPage() {
           {/* Provider 2: Authorized Studio & Licensed Songs */}
           {showSongs && combinedAuthorizedSongs.length > 0 && (
             <section className="space-y-3">
-              <h2 className="font-display text-lg font-bold text-white">
-                Authorized Studio & Licensed Tracks ({combinedAuthorizedSongs.length})
-              </h2>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="font-display text-lg font-bold text-white">
+                  Authorized Studio & Licensed Tracks ({combinedAuthorizedSongs.length})
+                </h2>
+                <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#3B82F6]/15 border border-[#3B82F6]/30 text-[#93C5FD]">
+                  Supports background playback
+                </span>
+              </div>
               <div className="rounded-2xl beatify-card p-2 sm:p-3">
                 {combinedAuthorizedSongs.map((track, idx) => (
                   <TrackRow

@@ -38,7 +38,7 @@ export function VideoCard({ track, trackList, context }) {
 
         <div className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/80 text-white text-[10px] font-semibold">
           <Youtube className="w-3 h-3 text-[#F87171]" />
-          <span>Full Video</span>
+          <span>YouTube · Screen-On</span>
         </div>
 
         {track.duration > 0 && (

@@ -25,7 +25,7 @@ export function YouTubeVideoStage() {
         <div className="min-w-0">
           <p className="text-[11px] font-semibold truncate">{currentTrack.title}</p>
           <p className="text-[10px] text-[#CBD5E1] truncate">
-            YouTube Official Embed · {currentTrack.artistName}
+            YouTube Embed (Screen-On Only) · {currentTrack.artistName}
           </p>
         </div>
 

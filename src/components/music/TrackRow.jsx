@@ -137,9 +137,16 @@ export function TrackRow({
             >
               {track.title}
             </button>
-            {isYouTube && (
+            {isYouTube ? (
               <span className="shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#A855F7]/20 text-[#E9D5FF] border border-[#A855F7]/30">
-                YouTube
+                YouTube · Screen-On
+              </span>
+            ) : (
+              <span
+                title="Supports background and lock-screen playback"
+                className="hidden sm:inline-block shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded bg-[#3B82F6]/15 text-[#93C5FD] border border-[#3B82F6]/25"
+              >
+                Background Audio
               </span>
             )}
           </div>

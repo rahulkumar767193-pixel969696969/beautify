@@ -225,7 +225,7 @@ export function LanguagePage() {
                 · Official Videos
               </h2>
               <p className="text-xs text-[#8F96A3]">
-                Live YouTube Data API v3 results played through official YouTube IFrame embed
+                Live YouTube Data API v3 results played through official YouTube IFrame embed (screen-on video)
               </p>
             </div>
           </div>
@@ -309,7 +309,7 @@ export function LanguagePage() {
               {LANGUAGE_SUB_TABS.find((t) => t.id === activeSection)?.label} · Authorized Audio
             </h2>
             <p className="text-xs text-[#8F96A3]">
-              Full-length Beatify studio & licensed tracks for {langConfig.name}
+              Full-length Beatify studio & licensed audio for {langConfig.name} · Supports background playback
             </p>
           </div>
         </div>
