@@ -62,7 +62,7 @@ class YouTubeMusicProvider(BaseMusicProvider):
                 "nextPageToken": None,
                 "prevPageToken": None,
                 "totalResults": 0,
-                "error": "YOUTUBE_API_KEY is not configured in backend/.env.",
+                "error": "YOUTUBE_API_KEY is not configured on the backend server.",
                 "errorCode": "MISSING_API_KEY",
             }
 
@@ -123,7 +123,8 @@ class YouTubeMusicProvider(BaseMusicProvider):
                     message = err_data.get("message", f"YouTube API error ({resp.status_code})")
 
                     if resp.status_code == 403 and any(
-                        r in ("quotaExceeded", "dailyLimitExceeded") for r in reasons
+                        r in ("quotaExceeded", "dailyLimitExceeded", "dailyLimitExceededUnreg")
+                        for r in reasons
                     ):
                         return {
                             "provider": self.provider_id,
@@ -135,6 +136,33 @@ class YouTubeMusicProvider(BaseMusicProvider):
                             "error": "YouTube Data API daily quota exceeded.",
                             "errorCode": "QUOTA_EXCEEDED",
                         }
+                    if resp.status_code == 403 and any(
+                        "accessNotConfigured" in r for r in reasons
+                    ):
+                        return {
+                            "provider": self.provider_id,
+                            "configured": True,
+                            "items": [],
+                            "nextPageToken": None,
+                            "prevPageToken": None,
+                            "totalResults": 0,
+                            "error": "YouTube Data API v3 is not enabled for this Google Cloud API key.",
+                            "errorCode": "API_NOT_ENABLED",
+                        }
+                    if resp.status_code == 403 and any(
+                        r in ("ipRefererBlocked", "refererBlocked") or "Blocked" in r
+                        for r in reasons
+                    ):
+                        return {
+                            "provider": self.provider_id,
+                            "configured": True,
+                            "items": [],
+                            "nextPageToken": None,
+                            "prevPageToken": None,
+                            "totalResults": 0,
+                            "error": "YOUTUBE_API_KEY is blocked by Google Cloud referrer or IP restrictions.",
+                            "errorCode": "API_KEY_RESTRICTED",
+                        }
                     if resp.status_code in (400, 403) and any("keyInvalid" in r for r in reasons):
                         return {
                             "provider": self.provider_id,
@@ -143,7 +171,7 @@ class YouTubeMusicProvider(BaseMusicProvider):
                             "nextPageToken": None,
                             "prevPageToken": None,
                             "totalResults": 0,
-                            "error": "Invalid YOUTUBE_API_KEY in backend/.env.",
+                            "error": "Configured YOUTUBE_API_KEY was rejected as invalid by YouTube Data API v3.",
                             "errorCode": "INVALID_API_KEY",
                         }
                     return {
