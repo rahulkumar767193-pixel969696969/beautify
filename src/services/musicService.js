@@ -116,8 +116,14 @@ export const musicService = {
     }
 
     let remoteData = {
-      youtube: { configured: false, items: [], nextPageToken: null, prevPageToken: null, error: null },
-      licensed: { configured: false, items: [], error: null },
+      youtube: {
+        configured: null,
+        items: [],
+        nextPageToken: null,
+        prevPageToken: null,
+        error: null,
+      },
+      licensed: { configured: null, items: [], error: null },
     };
 
     try {
@@ -127,9 +133,16 @@ export const musicService = {
         latest: String(latest),
       });
       if (pageToken) params.set('page_token', pageToken);
-      remoteData = await apiRequest(`/search?${params.toString()}`);
+      const res = await apiRequest(`/search?${params.toString()}`);
+      if (res && typeof res === 'object') {
+        remoteData = {
+          youtube: res.youtube || remoteData.youtube,
+          licensed: res.licensed || remoteData.licensed,
+        };
+      }
     } catch (err) {
-      remoteData.youtube.error = err.message || 'Backend search unreachable.';
+      remoteData.youtube.configured = null;
+      remoteData.youtube.error = err?.message || 'Backend search unreachable.';
     }
 
     return {

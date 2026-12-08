@@ -327,9 +327,11 @@ export function SearchPage() {
               No results matched &ldquo;{query}&rdquo;
             </h3>
             <p className="text-xs text-[#8F96A3] mt-1">
-              {!yt.configured
-                ? 'Configure YOUTUBE_API_KEY in backend/.env to search live YouTube videos, or try a studio keyword below.'
-                : 'Try a different song, artist, or language filter.'}
+              {yt.error
+                ? yt.error
+                : yt.configured === false
+                  ? 'YouTube Data API v3 is not configured on the backend, or try a studio keyword below.'
+                  : 'Try a different song, artist, or language filter.'}
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2">
@@ -385,18 +387,18 @@ export function SearchPage() {
                 )}
               </div>
 
-              {!yt.configured || yt.error ? (
+              {yt.configured === false || yt.error ? (
                 <div className="rounded-2xl beatify-card p-5 flex items-start gap-3">
                   <AlertCircle className="w-5 h-5 text-[#3B82F6] shrink-0 mt-0.5" />
                   <div>
                     <p className="text-sm font-semibold text-white">
-                      {!yt.configured
-                        ? 'YouTube Data API v3 Key Not Configured'
-                        : 'YouTube API Notice'}
+                      {yt.error
+                        ? 'Music Search Connection Notice'
+                        : 'YouTube Data API v3 Key Not Configured'}
                     </p>
                     <p className="text-xs text-[#9CA3AF] mt-0.5">
                       {yt.error ||
-                        'Set YOUTUBE_API_KEY in backend/.env to search real YouTube music videos and stream via the official YouTube IFrame Player.'}
+                        'Configure the YouTube Data API v3 key on your backend server to search live music videos.'}
                     </p>
                   </div>
                 </div>

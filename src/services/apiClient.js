@@ -1,17 +1,30 @@
 /**
  * BEATIFY API Client
- * - Localhost dev: leave VITE_API_BASE_URL unset so requests hit `/api/v1` via Vite proxy.
- * - Production (Vercel): set VITE_API_BASE_URL to your deployed FastAPI origin
- *   (e.g. `https://beatify-api.onrender.com` or `https://beatify-api.onrender.com/api/v1`).
+ * - Localhost dev: uses `/api/v1` via Vite proxy (`http://127.0.0.1:8000`).
+ * - Production (Vercel): uses `VITE_API_BASE_URL` if provided at build time,
+ *   or falls back to the deployed Render FastAPI backend on non-localhost hosts.
  */
+
+const PRODUCTION_FALLBACK_API_URL = 'https://beatify-backend-nfxl.onrender.com/api/v1';
 
 export function resolveApiBaseUrl(rawValue = import.meta.env.VITE_API_BASE_URL) {
   const trimmed = String(rawValue || '').trim().replace(/\/+$/, '');
-  if (!trimmed) return '/api/v1';
-  if (/^https?:\/\//i.test(trimmed) && !trimmed.endsWith('/api/v1')) {
-    return `${trimmed}/api/v1`;
+  if (trimmed) {
+    if (/^https?:\/\//i.test(trimmed) && !trimmed.endsWith('/api/v1')) {
+      return `${trimmed}/api/v1`;
+    }
+    return trimmed;
   }
-  return trimmed;
+
+  if (
+    typeof window !== 'undefined' &&
+    window.location?.hostname &&
+    !['localhost', '127.0.0.1'].includes(window.location.hostname)
+  ) {
+    return PRODUCTION_FALLBACK_API_URL;
+  }
+
+  return '/api/v1';
 }
 
 export const API_CONFIG = {
@@ -39,20 +52,29 @@ export async function apiRequest(endpoint, options = {}) {
     headers,
   });
 
-  if (!response.ok) {
-    let detail = null;
+  if (response.status === 204) return null;
+
+  // Read the response stream strictly once before attempting JSON parsing
+  const rawBody = await response.text();
+  let parsedBody = null;
+  if (rawBody) {
     try {
-      detail = await response.json();
+      parsedBody = JSON.parse(rawBody);
     } catch {
-      detail = await response.text();
+      parsedBody = null;
     }
-    throw new ApiError(
-      detail?.detail || `Request failed with status ${response.status}`,
-      response.status,
-      detail
-    );
   }
 
-  if (response.status === 204) return null;
-  return response.json();
+  if (!response.ok) {
+    const cleanText = rawBody
+      ? rawBody.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 180)
+      : '';
+    const message =
+      parsedBody?.detail ||
+      parsedBody?.message ||
+      (cleanText ? `HTTP ${response.status}: ${cleanText}` : `Request failed with status ${response.status}`);
+    throw new ApiError(message, response.status, parsedBody || cleanText || null);
+  }
+
+  return parsedBody;
 }

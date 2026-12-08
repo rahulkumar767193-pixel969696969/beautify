@@ -66,9 +66,15 @@ export function LanguagePage() {
         setYtData(res);
         setYtLoading(false);
       })
-      .catch(() => {
+      .catch((err) => {
         if (!active) return;
-        setYtData({ youtube: { configured: false, items: [], error: 'Backend offline.' } });
+        setYtData({
+          youtube: {
+            configured: null,
+            items: [],
+            error: err?.message || 'Backend music service unreachable.',
+          },
+        });
         setYtLoading(false);
       });
 
@@ -254,19 +260,19 @@ export function LanguagePage() {
               <div key={i} className="h-48 rounded-2xl bg-[#16181E]" />
             ))}
           </div>
-        ) : !yt.configured || yt.error ? (
+        ) : yt.configured === false || yt.error ? (
           <div className="rounded-2xl beatify-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-start gap-3">
               <AlertCircle className="w-5 h-5 text-[#3B82F6] shrink-0 mt-0.5" />
               <div>
                 <p className="text-sm font-semibold text-white">
-                  {!yt.configured
-                    ? 'YouTube Data API v3 Key Not Configured'
-                    : 'YouTube API Notice'}
+                  {yt.error
+                    ? 'YouTube Service Notice'
+                    : 'YouTube Data API v3 Key Not Configured'}
                 </p>
                 <p className="text-xs text-[#9CA3AF] mt-0.5">
                   {yt.error ||
-                    'Add YOUTUBE_API_KEY in backend/.env to load live YouTube music videos for this language section.'}
+                    'Configure the YouTube Data API v3 key on your backend server to load live music videos.'}
                 </p>
               </div>
             </div>

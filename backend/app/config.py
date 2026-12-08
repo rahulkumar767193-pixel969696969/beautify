@@ -9,6 +9,7 @@ load_dotenv(BASE_DIR / ".env")
 DEFAULT_LOCAL_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
+    "https://beautify-coral.vercel.app",
 ]
 
 
