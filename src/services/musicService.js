@@ -17,7 +17,15 @@ import { apiRequest } from './apiClient';
 export const musicService = {
   async checkHealth() {
     try {
-      return await apiRequest('/health');
+      const data = await apiRequest('/health');
+      if (data && typeof data === 'object' && 'status' in data) {
+        return data;
+      }
+      return {
+        status: 'offline',
+        providers: { youtube: false, licensed: false },
+        supabaseConfigured: false,
+      };
     } catch {
       return {
         status: 'offline',
@@ -29,7 +37,11 @@ export const musicService = {
 
   async getProviders() {
     try {
-      return await apiRequest('/providers');
+      const data = await apiRequest('/providers');
+      if (data && typeof data === 'object' && Array.isArray(data.providers)) {
+        return data;
+      }
+      return { providers: [] };
     } catch {
       return { providers: [] };
     }

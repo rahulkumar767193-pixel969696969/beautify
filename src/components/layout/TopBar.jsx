@@ -28,7 +28,9 @@ export function TopBar() {
   const menuRef = useRef(null);
 
   useEffect(() => {
-    musicService.checkHealth().then(setHealth);
+    musicService.checkHealth().then((res) => {
+      if (res && typeof res === 'object') setHealth(res);
+    });
   }, []);
 
   useEffect(() => {
@@ -116,12 +118,12 @@ export function TopBar() {
         <div className="hidden xl:flex items-center gap-2 px-3.5 py-1.5 rounded-full liquid-glass-pill text-[11px] text-[#CBD5E1]">
           <span
             className={`w-1.5 h-1.5 rounded-full ${
-              health.providers?.youtube ? 'bg-[#F97316]' : 'bg-[#94A3B8]'
+              health?.providers?.youtube ? 'bg-[#F97316]' : 'bg-[#94A3B8]'
             }`}
           />
           <span>
-            {health.status === 'ok'
-              ? health.providers?.youtube
+            {health?.status === 'ok'
+              ? health?.providers?.youtube
                 ? 'YouTube + Studio Live'
                 : 'Studio Live · YT Key Pending'
               : 'Connecting...'}
