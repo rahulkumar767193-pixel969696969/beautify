@@ -37,8 +37,9 @@ class SongMetadataPayload(BaseModel):
     mood: str = Field(default="trending", max_length=40)
     duration_seconds: int = Field(default=0, ge=0)
     cover_url: Optional[str] = Field(default=None, max_length=500)
-    provider: str = Field(default="youtube", max_length=32)
+    provider: str = Field(default="audius", max_length=32)
     youtube_video_id: Optional[str] = Field(default=None, max_length=64)
+    audius_track_id: Optional[str] = Field(default=None, max_length=64)
     audio_url: Optional[str] = Field(default=None, max_length=500)
     is_full_length: bool = True
 

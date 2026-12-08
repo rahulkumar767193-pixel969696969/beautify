@@ -11,14 +11,12 @@ import {
   Play,
   Shuffle,
   Sparkles,
-  Youtube,
 } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { AlbumCard } from '../components/music/AlbumCard';
 import { ArtistCard } from '../components/music/ArtistCard';
 import { PlaylistCard } from '../components/music/PlaylistCard';
 import { TrackRow } from '../components/music/TrackRow';
-import { VideoCard } from '../components/music/VideoCard';
 import { usePlayer } from '../context/PlayerContext';
 import {
   ALBUMS,
@@ -46,8 +44,8 @@ export function LanguagePage() {
   const { playCollection } = usePlayer();
 
   const [activeSection, setActiveSection] = useState('trending');
-  const [ytData, setYtData] = useState(null);
-  const [ytLoading, setYtLoading] = useState(true);
+  const [remoteData, setRemoteData] = useState(null);
+  const [remoteLoading, setRemoteLoading] = useState(true);
   const [pageToken, setPageToken] = useState(null);
 
   useEffect(() => {
@@ -57,25 +55,25 @@ export function LanguagePage() {
 
   useEffect(() => {
     let active = true;
-    setYtLoading(true);
+    setRemoteLoading(true);
 
     musicService
       .getLanguageSection(langConfig.id, activeSection, pageToken)
       .then((res) => {
         if (!active) return;
-        setYtData(res);
-        setYtLoading(false);
+        setRemoteData(res);
+        setRemoteLoading(false);
       })
       .catch((err) => {
         if (!active) return;
-        setYtData({
-          youtube: {
+        setRemoteData({
+          audius: {
             configured: null,
             items: [],
-            error: err?.message || 'Backend music service unreachable.',
+            error: err?.message || 'Backend audio service unreachable.',
           },
         });
-        setYtLoading(false);
+        setRemoteLoading(false);
       });
 
     return () => {
@@ -105,8 +103,8 @@ export function LanguagePage() {
     (ar) => langConfig.featuredArtistIds.includes(ar.id) || ar.language === langConfig.id
   );
 
-  const yt = ytData?.youtube || {};
-  const ytItems = yt.items || [];
+  const aud = remoteData?.audius || {};
+  const audItems = aud.items || [];
 
   const activeSectionTracksMap = {
     trending: trendingSongs,
@@ -214,28 +212,29 @@ export function LanguagePage() {
         ))}
       </div>
 
-      {/* Live YouTube Official Music Videos for Selected Language & Section */}
+      {/* Audius Open Audio Stream Discovery */}
       <section className="space-y-4">
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-2">
-            <Youtube className="w-5 h-5 text-[#F87171]" />
+            <Music2 className="w-5 h-5 text-[#A855F7]" />
             <div>
               <h2 className="font-display text-xl font-bold text-white">
                 {langConfig.shortName} {LANGUAGE_SUB_TABS.find((t) => t.id === activeSection)?.label}{' '}
-                · Official Videos
+                · Audius Open Audio
               </h2>
               <p className="text-xs text-[#8F96A3]">
-                Live YouTube Data API v3 results played through official YouTube IFrame embed (screen-on video)
+                Independent audio tracks via Audius (supports background playback; commercial film
+                hits are unavailable without licensing)
               </p>
             </div>
           </div>
 
-          {yt.configured && (yt.prevPageToken || yt.nextPageToken) && (
+          {(aud.prevPageToken || aud.nextPageToken) && (
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                disabled={!yt.prevPageToken}
-                onClick={() => setPageToken(yt.prevPageToken)}
+                disabled={!aud.prevPageToken}
+                onClick={() => setPageToken(aud.prevPageToken)}
                 className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#181A20] border border-white/10 text-xs text-white disabled:opacity-40 cursor-pointer"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
@@ -243,8 +242,8 @@ export function LanguagePage() {
               </button>
               <button
                 type="button"
-                disabled={!yt.nextPageToken}
-                onClick={() => setPageToken(yt.nextPageToken)}
+                disabled={!aud.nextPageToken}
+                onClick={() => setPageToken(aud.nextPageToken)}
                 className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#181A20] border border-white/10 text-xs text-white disabled:opacity-40 cursor-pointer"
               >
                 Next
@@ -254,26 +253,19 @@ export function LanguagePage() {
           )}
         </div>
 
-        {ytLoading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 animate-pulse">
+        {remoteLoading ? (
+          <div className="space-y-2 animate-pulse">
             {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="h-48 rounded-2xl bg-[#16181E]" />
+              <div key={i} className="h-14 rounded-xl bg-[#16181E]" />
             ))}
           </div>
-        ) : yt.configured === false || yt.error ? (
+        ) : aud.error ? (
           <div className="rounded-2xl beatify-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-start gap-3">
               <AlertCircle className="w-5 h-5 text-[#3B82F6] shrink-0 mt-0.5" />
               <div>
-                <p className="text-sm font-semibold text-white">
-                  {yt.error
-                    ? 'YouTube Service Notice'
-                    : 'YouTube Data API v3 Key Not Configured'}
-                </p>
-                <p className="text-xs text-[#9CA3AF] mt-0.5">
-                  {yt.error ||
-                    'Configure the YouTube Data API v3 key on your backend server to load live music videos.'}
-                </p>
+                <p className="text-sm font-semibold text-white">Audius Stream Notice</p>
+                <p className="text-xs text-[#9CA3AF] mt-0.5">{aud.error}</p>
               </div>
             </div>
             <Link
@@ -283,17 +275,23 @@ export function LanguagePage() {
               Open Search
             </Link>
           </div>
+        ) : audItems.length === 0 ? (
+          <div className="rounded-2xl beatify-card p-4 text-xs text-[#9CA3AF]">
+            No verified Audius open-audio tracks returned for this filter. Listen to the authorized{' '}
+            {langConfig.shortName} studio demo audio below.
+          </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {ytItems.map((video) => (
-              <VideoCard
-                key={video.id}
-                track={video}
-                trackList={ytItems}
+          <div className="rounded-2xl beatify-card p-2 sm:p-3">
+            {audItems.map((track, idx) => (
+              <TrackRow
+                key={track.id}
+                track={track}
+                index={idx}
+                trackList={audItems}
                 context={{
-                  type: 'youtube',
-                  id: `yt-${langConfig.id}-${activeSection}`,
-                  name: `${langConfig.name} Videos`,
+                  type: 'audius',
+                  id: `aud-${langConfig.id}-${activeSection}`,
+                  name: `${langConfig.name} · Audius`,
                 }}
               />
             ))}
@@ -306,10 +304,11 @@ export function LanguagePage() {
         <div className="flex items-center justify-between">
           <div>
             <h2 className="font-display text-xl font-bold text-white">
-              {LANGUAGE_SUB_TABS.find((t) => t.id === activeSection)?.label} · Authorized Audio
+              {LANGUAGE_SUB_TABS.find((t) => t.id === activeSection)?.label} · Studio Demo Audio
             </h2>
             <p className="text-xs text-[#8F96A3]">
-              Full-length Beatify studio & licensed audio for {langConfig.name} · Supports background playback
+              Built-in Beatify studio demo WAV audio for {langConfig.name} · Supports background
+              playback
             </p>
           </div>
         </div>

@@ -13,6 +13,14 @@ DEFAULT_LOCAL_ORIGINS = [
 ]
 
 
+def get_audius_config() -> dict[str, str]:
+    return {
+        "api_base": os.getenv("AUDIUS_API_BASE", "https://api.audius.co/v1").strip().rstrip("/"),
+        "app_name": os.getenv("AUDIUS_APP_NAME", "BEATIFY").strip() or "BEATIFY",
+        "api_key": os.getenv("AUDIUS_API_KEY", "").strip(),
+    }
+
+
 def get_youtube_api_key() -> str:
     return os.getenv("YOUTUBE_API_KEY", "").strip()
 

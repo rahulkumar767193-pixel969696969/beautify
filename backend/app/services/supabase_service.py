@@ -5,6 +5,7 @@ import httpx
 from app.config import get_supabase_config
 
 YOUTUBE_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{11}$")
+AUDIUS_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{3,32}$")
 
 
 class SupabaseApiError(Exception):
@@ -449,8 +450,8 @@ class SupabaseService:
         access_token: Optional[str] = None,
     ) -> None:
         """
-        Verify seeded studio track exists OR register a new YouTube track via the
-        constrained `register_youtube_track_metadata` Postgres RPC using the user JWT.
+        Verify seeded studio track exists OR register an external Audius track via
+        the constrained `register_audius_track_metadata` Postgres RPC using user JWT.
         Never overwrites existing catalog rows and never requires service_role.
         """
         song_id = str(song.get("id") or "").strip()
@@ -465,19 +466,22 @@ class SupabaseService:
         if existing:
             return
 
-        raw_yt = str(song.get("youtube_video_id") or "").strip()
-        if not raw_yt and song_id.startswith("yt-"):
-            raw_yt = song_id[3:]
+        raw_aud = str(song.get("audius_track_id") or "").strip()
+        if not raw_aud and song_id.startswith("aud-"):
+            raw_aud = song_id[4:]
 
-        if YOUTUBE_ID_PATTERN.match(raw_yt):
+        if AUDIUS_ID_PATTERN.match(raw_aud) and (song.get("provider") == "audius" or song_id.startswith("aud-")):
             if not access_token:
-                raise SupabaseApiError(401, "Sign in required to save dynamic YouTube tracks.")
+                raise SupabaseApiError(401, "Sign in required to save Audius tracks.")
             title_clean = re.sub(r"[\x00-\x1f\x7f]+", " ", str(song.get("title") or "")).strip()
             if not title_clean:
                 raise SupabaseApiError(422, "Track title cannot be empty.")
             duration_val = int(song.get("duration_seconds") or 0)
             if duration_val < 0 or duration_val > 43200:
                 raise SupabaseApiError(422, "Duration must be between 0 and 43200 seconds.")
+            audio_val = str(song.get("audio_url") or "").strip()
+            if not re.match(r'^https://[^\s<>"{}|\\^`]+$', audio_val):
+                raise SupabaseApiError(422, "Invalid Audius HTTPS audio stream URL.")
             cover_val = (str(song.get("cover_url") or "")).strip() or None
             if cover_val is not None:
                 is_https = bool(re.match(r'^https://[^\s<>"{}|\\^`]+$', cover_val))
@@ -485,15 +489,17 @@ class SupabaseService:
                 if not (is_https or is_local_cover):
                     raise SupabaseApiError(422, "Invalid cover URL scheme or path.")
             await self.rest_rpc(
-                "register_youtube_track_metadata",
+                "register_audius_track_metadata",
                 {
-                    "p_youtube_video_id": raw_yt,
+                    "p_audius_track_id": raw_aud,
                     "p_title": title_clean[:200],
-                    "p_artist_name": (song.get("artist_name") or "YouTube Music")[:150],
+                    "p_artist_name": (song.get("artist_name") or "Audius Artist")[:150],
                     "p_language": song.get("language") or "english",
-                    "p_genre": (song.get("genre") or "Music")[:80],
+                    "p_genre": (song.get("genre") or "Independent")[:80],
                     "p_duration_seconds": duration_val,
                     "p_cover_url": cover_val[:500] if cover_val else None,
+                    "p_audio_url": audio_val[:500],
+                    "p_is_full_length": bool(song.get("is_full_length", False)),
                 },
                 access_token=access_token,
             )
@@ -501,7 +507,7 @@ class SupabaseService:
 
         raise SupabaseApiError(
             422,
-            "Track metadata is not present in the seeded catalog.",
+            "Track metadata is not present in the authorized audio catalog.",
         )
 
 

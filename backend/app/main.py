@@ -8,8 +8,8 @@ from app.routers.music import router as music_router
 
 app = FastAPI(
     title="BEATIFY API",
-    description="Modular FastAPI backend for BEATIFY (YouTube Data API v3, Licensed Audio Adapter, Supabase Auth & PostgreSQL).",
-    version="3.0.0",
+    description="Modular Audio-Only FastAPI backend for BEATIFY (Audius Open Audio, Licensed Audio Adapter, Supabase Auth & PostgreSQL).",
+    version="3.1.0",
 )
 
 app.add_middleware(

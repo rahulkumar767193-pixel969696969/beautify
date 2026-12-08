@@ -31,9 +31,9 @@ export function PremiumPage() {
             Feel Every Beat in Studio Clarity
           </h1>
           <p className="text-sm text-white/85 leading-relaxed">
-            Seamless multi-language streaming across Hindi, Telugu, English, Punjabi, Bhojpuri,
-            Tamil, Malayalam, and Kannada with authorized YouTube video embeds and licensed audio
-            adapter support.
+            Seamless multi-language audio streaming across Hindi, Telugu, English, Punjabi, Bhojpuri,
+            Tamil, Malayalam, and Kannada with studio demos, Audius open audio, and licensed adapter
+            support.
           </p>
           <div className="pt-2 flex flex-wrap gap-3">
             <button

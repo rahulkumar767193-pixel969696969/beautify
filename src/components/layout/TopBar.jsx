@@ -118,14 +118,14 @@ export function TopBar() {
         <div className="hidden xl:flex items-center gap-2 px-3.5 py-1.5 rounded-full liquid-glass-pill text-[11px] text-[#CBD5E1]">
           <span
             className={`w-1.5 h-1.5 rounded-full ${
-              health?.providers?.youtube ? 'bg-[#F97316]' : 'bg-[#94A3B8]'
+              health?.providers?.audius ? 'bg-[#10B981]' : 'bg-[#94A3B8]'
             }`}
           />
           <span>
             {health?.status === 'ok'
-              ? health?.providers?.youtube
-                ? 'YouTube + Studio Live'
-                : 'Studio Live · YT Key Pending'
+              ? health?.providers?.audius
+                ? 'Audius + Studio Audio'
+                : 'Studio Audio Live'
               : 'Connecting...'}
           </span>
         </div>

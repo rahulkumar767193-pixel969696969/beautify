@@ -11,8 +11,8 @@ import { apiRequest } from './apiClient';
 
 /**
  * Modular Music Service
- * Connects to Python FastAPI backend (YouTube Data API v3 + Licensed Provider Adapter)
- * and resolves authorized local Beatify studio collections without 30-second iTunes previews.
+ * Connects to Python FastAPI backend (Audius Open Audio + Licensed Provider Adapter)
+ * and resolves authorized local Beatify studio demo collections.
  */
 export const musicService = {
   async checkHealth() {
@@ -23,13 +23,13 @@ export const musicService = {
       }
       return {
         status: 'offline',
-        providers: { youtube: false, licensed: false },
+        providers: { audius: false, licensed: false },
         supabaseConfigured: false,
       };
     } catch {
       return {
         status: 'offline',
-        providers: { youtube: false, licensed: false },
+        providers: { audius: false, licensed: false },
         supabaseConfigured: false,
       };
     }
@@ -118,7 +118,7 @@ export const musicService = {
       return {
         query: '',
         language,
-        youtube: { configured: false, items: [], nextPageToken: null, prevPageToken: null, error: null },
+        audius: { configured: true, items: [], nextPageToken: null, prevPageToken: null, error: null },
         licensed: { configured: false, items: [], error: null },
         localTracks: [],
         albums: [],
@@ -128,7 +128,7 @@ export const musicService = {
     }
 
     let remoteData = {
-      youtube: {
+      audius: {
         configured: null,
         items: [],
         nextPageToken: null,
@@ -148,19 +148,19 @@ export const musicService = {
       const res = await apiRequest(`/search?${params.toString()}`);
       if (res && typeof res === 'object') {
         remoteData = {
-          youtube: res.youtube || remoteData.youtube,
+          audius: res.audius || remoteData.audius,
           licensed: res.licensed || remoteData.licensed,
         };
       }
     } catch (err) {
-      remoteData.youtube.configured = null;
-      remoteData.youtube.error = err?.message || 'Backend search unreachable.';
+      remoteData.audius.configured = null;
+      remoteData.audius.error = err?.message || 'Backend audio search unreachable.';
     }
 
     return {
       query: trimmed,
       language,
-      youtube: remoteData.youtube,
+      audius: remoteData.audius,
       licensed: remoteData.licensed,
       localTracks,
       albums: localAlbums,

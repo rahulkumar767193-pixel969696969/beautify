@@ -595,7 +595,7 @@ export function HomePage() {
               <Disc3 className="w-7 h-7 text-[#8F96A3] mx-auto mb-2" />
               <p className="text-sm font-semibold text-white">No playback history yet</p>
               <p className="text-xs text-[#8F96A3] mt-1">
-                Play any track or YouTube video to build your history.
+                Play any studio or Audius track to build your history.
               </p>
             </div>
           ) : (

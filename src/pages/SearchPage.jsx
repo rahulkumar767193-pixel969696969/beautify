@@ -6,17 +6,16 @@ import {
   Disc3,
   Globe2,
   Loader2,
+  Music2,
   Search as SearchIcon,
   SlidersHorizontal,
   X,
-  Youtube,
 } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { AlbumCard } from '../components/music/AlbumCard';
 import { ArtistCard } from '../components/music/ArtistCard';
 import { PlaylistCard } from '../components/music/PlaylistCard';
 import { TrackRow } from '../components/music/TrackRow';
-import { VideoCard } from '../components/music/VideoCard';
 import { useLibrary } from '../context/LibraryContext';
 import { LANGUAGE_CATEGORIES } from '../data/mockCatalog';
 import { musicService } from '../services/musicService';
@@ -32,7 +31,7 @@ const FILTER_TABS = [
 
 const GENRE_FILTERS = ['All Genres', 'Bollywood', 'Tollywood', 'Electronic', 'Acoustic', 'Pop', 'Folk'];
 
-const SUGGESTED_QUERIES = ['Arijit Singh', 'Naatu', 'Anirudh', 'Diljit Dosanjh', 'Nocturne'];
+const SUGGESTED_QUERIES = ['Ambient', 'Electronic', 'Nocturne', 'Punjabi', 'Hindi Acoustic', 'Chill'];
 
 export function SearchPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -126,8 +125,8 @@ export function SearchPage() {
   };
 
   const hasQuery = query.trim().length > 0;
-  const yt = results?.youtube || {};
-  const ytItems = yt.items || [];
+  const aud = results?.audius || {};
+  const audItems = aud.items || [];
   const licensedItems = results?.licensed?.items || [];
   const localTracks = results?.localTracks || [];
   const combinedAuthorizedSongs = [...licensedItems, ...localTracks];
@@ -147,7 +146,7 @@ export function SearchPage() {
   });
 
   const totalMatches =
-    ytItems.length +
+    audItems.length +
     combinedAuthorizedSongs.length +
     albums.length +
     artists.length +
@@ -165,7 +164,7 @@ export function SearchPage() {
         <div>
           <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-white">Search</h1>
           <p className="text-xs text-[#8F96A3] mt-1">
-            Search YouTube music videos, authorized studio tracks, artists, albums, and playlists
+            Search studio demo tracks, Audius open-audio music, artists, albums, and playlists
             across 8 languages
           </p>
         </div>
@@ -327,11 +326,9 @@ export function SearchPage() {
               No results matched &ldquo;{query}&rdquo;
             </h3>
             <p className="text-xs text-[#8F96A3] mt-1">
-              {yt.error
-                ? yt.error
-                : yt.configured === false
-                  ? 'YouTube Data API v3 is not configured on the backend, or try a studio keyword below.'
-                  : 'Try a different song, artist, or language filter.'}
+              {aud.error
+                ? aud.error
+                : 'No studio demo or Audius open-audio track matched. Mainstream commercial film labels are unavailable without licensing.'}
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2">
@@ -352,82 +349,12 @@ export function SearchPage() {
       {/* Search Results */}
       {hasQuery && !isSearching && results && (
         <div className="space-y-9">
-          {/* Provider 1: YouTube Music Videos */}
-          {showSongs && (
-            <section className="space-y-3">
-              <div className="flex items-center justify-between gap-4">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <Youtube className="w-5 h-5 text-[#F87171]" />
-                  <h2 className="font-display text-lg font-bold text-white">
-                    YouTube Music Videos ({ytItems.length})
-                  </h2>
-                  <span className="text-[11px] px-2 py-0.5 rounded-full bg-white/[0.06] border border-white/10 text-[#9CA3AF]">
-                    Screen-on playback only
-                  </span>
-                </div>
-
-                {yt.configured && (yt.prevPageToken || yt.nextPageToken) && (
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={!yt.prevPageToken}
-                      onClick={() => setPageToken(yt.prevPageToken)}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#181A20] border border-white/10 text-xs text-white disabled:opacity-40 cursor-pointer"
-                    >
-                      <ChevronLeft className="w-3.5 h-3.5" />
-                      Prev
-                    </button>
-                    <button
-                      type="button"
-                      disabled={!yt.nextPageToken}
-                      onClick={() => setPageToken(yt.nextPageToken)}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#181A20] border border-white/10 text-xs text-white disabled:opacity-40 cursor-pointer"
-                    >
-                      Next
-                      <ChevronRight className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {yt.configured === false || yt.error ? (
-                <div className="rounded-2xl beatify-card p-5 flex items-start gap-3">
-                  <AlertCircle className="w-5 h-5 text-[#3B82F6] shrink-0 mt-0.5" />
-                  <div>
-                    <p className="text-sm font-semibold text-white">
-                      {yt.error
-                        ? 'Music Search Connection Notice'
-                        : 'YouTube Data API v3 Key Not Configured'}
-                    </p>
-                    <p className="text-xs text-[#9CA3AF] mt-0.5">
-                      {yt.error ||
-                        'Configure the YouTube Data API v3 key on your backend server to search live music videos.'}
-                    </p>
-                  </div>
-                </div>
-              ) : ytItems.length === 0 ? (
-                <p className="text-xs text-[#8F96A3]">No embeddable YouTube music videos matched.</p>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                  {ytItems.map((video) => (
-                    <VideoCard
-                      key={video.id}
-                      track={video}
-                      trackList={ytItems}
-                      context={{ type: 'youtube', id: `yt-${query}`, name: `YouTube: ${query}` }}
-                    />
-                  ))}
-                </div>
-              )}
-            </section>
-          )}
-
-          {/* Provider 2: Authorized Studio & Licensed Songs */}
+          {/* Provider 1: Studio Demo & Licensed Audio Tracks */}
           {showSongs && combinedAuthorizedSongs.length > 0 && (
             <section className="space-y-3">
               <div className="flex items-center gap-2 flex-wrap">
                 <h2 className="font-display text-lg font-bold text-white">
-                  Authorized Studio & Licensed Tracks ({combinedAuthorizedSongs.length})
+                  Studio Demo & Licensed Tracks ({combinedAuthorizedSongs.length})
                 </h2>
                 <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#3B82F6]/15 border border-[#3B82F6]/30 text-[#93C5FD]">
                   Supports background playback
@@ -444,6 +371,80 @@ export function SearchPage() {
                   />
                 ))}
               </div>
+            </section>
+          )}
+
+          {/* Provider 2: Audius Open Audio Catalog (Free, Verified Streams Only) */}
+          {showSongs && (
+            <section className="space-y-3">
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <Music2 className="w-5 h-5 text-[#A855F7]" />
+                  <h2 className="font-display text-lg font-bold text-white">
+                    Audius Open Audio ({audItems.length})
+                  </h2>
+                  <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#A855F7]/15 border border-[#A855F7]/30 text-[#E9D5FF]">
+                    Independent · Background Audio
+                  </span>
+                </div>
+
+                {(aud.prevPageToken || aud.nextPageToken) && (
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={!aud.prevPageToken}
+                      onClick={() => setPageToken(aud.prevPageToken)}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#181A20] border border-white/10 text-xs text-white disabled:opacity-40 cursor-pointer"
+                    >
+                      <ChevronLeft className="w-3.5 h-3.5" />
+                      Prev
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!aud.nextPageToken}
+                      onClick={() => setPageToken(aud.nextPageToken)}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#181A20] border border-white/10 text-xs text-white disabled:opacity-40 cursor-pointer"
+                    >
+                      Next
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {aud.error ? (
+                <div className="rounded-2xl beatify-card p-5 flex items-start gap-3">
+                  <AlertCircle className="w-5 h-5 text-[#3B82F6] shrink-0 mt-0.5" />
+                  <div>
+                    <p className="text-sm font-semibold text-white">Audius Connection Notice</p>
+                    <p className="text-xs text-[#9CA3AF] mt-0.5">{aud.error}</p>
+                  </div>
+                </div>
+              ) : audItems.length === 0 ? (
+                <div className="rounded-2xl beatify-card p-4 text-xs text-[#9CA3AF]">
+                  No verified Audius open-audio tracks matched &ldquo;{query}&rdquo;. Commercial label
+                  songs (Bollywood/Tollywood/Punjabi/Tamil/Kannada/Malayalam/Bhojpuri film hits) are
+                  unavailable without a commercial license.
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <div className="rounded-2xl beatify-card p-2 sm:p-3">
+                    {audItems.map((track, idx) => (
+                      <TrackRow
+                        key={track.id}
+                        track={track}
+                        index={idx}
+                        trackList={audItems}
+                        context={{ type: 'audius', id: `aud-${query}`, name: `Audius: ${query}` }}
+                      />
+                    ))}
+                  </div>
+                  <p className="text-[11px] text-[#8F96A3]">
+                    Tracks streamed from independent creators on Audius. Mainstream commercial label
+                    tracks are not included unless a licensed source is configured.
+                  </p>
+                </div>
+              )}
             </section>
           )}
 

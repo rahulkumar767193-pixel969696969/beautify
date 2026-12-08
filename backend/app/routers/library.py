@@ -36,8 +36,12 @@ async def _require_supabase_user(authorization: Optional[str]) -> tuple[Optional
 def _map_song_row(row: Optional[dict[str, Any]]) -> Optional[dict[str, Any]]:
     if not row or not row.get("id"):
         return None
-    provider = row.get("provider") or "youtube"
-    yt_id = row.get("youtube_video_id")
+    provider = row.get("provider") or "studio_demo"
+    audio_url = row.get("audio_url")
+    is_legacy_video = provider == "youtube" and not audio_url
+    audius_track_id = (
+        row["id"][4:] if provider == "audius" and str(row["id"]).startswith("aud-") else None
+    )
     return {
         "id": row["id"],
         "title": row.get("title") or "Untitled Track",
@@ -50,13 +54,11 @@ def _map_song_row(row: Optional[dict[str, Any]]) -> Optional[dict[str, Any]]:
         "mood": row.get("mood") or "trending",
         "duration": int(row.get("duration_seconds") or 0),
         "cover": row.get("cover_url") or "/covers/album-1.jpg",
-        "sourceType": provider,
-        "playbackMode": "full_embed" if provider == "youtube" else "full_audio",
-        "youtubeVideoId": yt_id,
-        "youtubeId": yt_id,
-        "youtubeUrl": f"https://www.youtube.com/watch?v={yt_id}" if yt_id else None,
-        "audioUrl": row.get("audio_url"),
-        "isFullLength": bool(row.get("is_full_length", True)),
+        "sourceType": "legacy_video" if is_legacy_video else provider,
+        "playbackMode": "unavailable" if is_legacy_video else "full_audio",
+        "audiusTrackId": audius_track_id,
+        "audioUrl": audio_url,
+        "isFullLength": False if is_legacy_video else bool(row.get("is_full_length", True)),
     }
 
 

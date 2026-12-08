@@ -2,8 +2,8 @@ import asyncio
 from typing import Optional
 from fastapi import APIRouter, HTTPException, Query
 
+from app.providers.audius_provider import SUPPORTED_LANGUAGES, audius_provider
 from app.providers.licensed_provider import licensed_provider
-from app.providers.youtube_provider import SUPPORTED_LANGUAGES, youtube_provider
 from app.services.supabase_service import supabase_service
 
 router = APIRouter(prefix="/api/v1", tags=["music"])
@@ -11,83 +11,83 @@ router = APIRouter(prefix="/api/v1", tags=["music"])
 LANGUAGE_SEARCH_PROFILES = {
     "hindi": {
         "id": "hindi",
-        "name": "Bollywood / Hindi",
-        "trending": "Arijit Singh Bollywood Hindi hits",
-        "latest": "Latest Bollywood Hindi songs 2026",
-        "romantic": "Bollywood romantic Hindi love songs",
-        "party": "Bollywood Hindi party dance songs",
-        "classics": "Classic Bollywood retro Hindi songs",
-        "newReleases": "New Bollywood film music",
+        "name": "Hindi · Indie & Acoustic",
+        "trending": "hindi indie acoustic electronic",
+        "latest": "hindi chill fusion",
+        "romantic": "hindi acoustic love instrumental",
+        "party": "hindi electronic remix dance",
+        "classics": "indian classical fusion acoustic",
+        "newReleases": "new hindi indie electronic",
     },
     "telugu": {
         "id": "telugu",
-        "name": "Telugu / Tollywood",
-        "trending": "Telugu Tollywood trending songs",
-        "latest": "Latest Telugu songs 2026",
-        "romantic": "Telugu romantic melody songs",
-        "party": "Telugu mass party dance songs",
-        "classics": "Old Telugu classic hit songs",
-        "newReleases": "New Tollywood movie songs",
+        "name": "Telugu · Indie & Beats",
+        "trending": "telugu indie electronic beats",
+        "latest": "telugu chill soul",
+        "romantic": "telugu ambient acoustic melody",
+        "party": "telugu dance bass remix",
+        "classics": "south indian classical acoustic",
+        "newReleases": "new telugu indie music",
     },
     "english": {
         "id": "english",
         "name": "English International",
-        "trending": "Global English pop hits official video",
-        "latest": "New English pop R&B songs 2026",
-        "romantic": "English romantic love songs",
-        "party": "English dance club party hits",
-        "classics": "Classic English 80s 90s hits",
-        "newReleases": "Latest international music releases",
+        "trending": "electronic pop synthwave indie",
+        "latest": "new electronic r&b indie",
+        "romantic": "chill ambient acoustic indie",
+        "party": "house electronic dance bass",
+        "classics": "retro synthwave lo-fi soul",
+        "newReleases": "new independent electronic",
     },
     "punjabi": {
         "id": "punjabi",
         "name": "Punjabi",
-        "trending": "Diljit Dosanjh Karan Aujla Punjabi songs",
-        "latest": "Latest Punjabi songs 2026",
-        "romantic": "Punjabi romantic love songs",
-        "party": "Punjabi bhangra party songs",
-        "classics": "Classic Punjabi folk hits",
-        "newReleases": "New Punjabi pop hip hop",
+        "trending": "punjabi hip hop bhangra beats",
+        "latest": "punjabi trap lo-fi beats",
+        "romantic": "punjabi chill acoustic",
+        "party": "punjabi bhangra dance bass",
+        "classics": "punjabi folk instrumental",
+        "newReleases": "new punjabi indie beats",
     },
     "bhojpuri": {
         "id": "bhojpuri",
         "name": "Bhojpuri",
-        "trending": "Bhojpuri trending hit songs",
-        "latest": "Latest Bhojpuri songs 2026",
-        "romantic": "Bhojpuri romantic songs",
-        "party": "Bhojpuri DJ dance party songs",
-        "classics": "Bhojpuri classic folk songs",
-        "newReleases": "New Bhojpuri music video",
+        "trending": "bhojpuri folk electronic beats",
+        "latest": "bhojpuri folk remix",
+        "romantic": "indian folk acoustic melody",
+        "party": "desi folk dance dj bass",
+        "classics": "traditional indian folk tabla",
+        "newReleases": "desi folk indie beats",
     },
     "tamil": {
         "id": "tamil",
         "name": "Tamil",
-        "trending": "Anirudh AR Rahman Tamil trending songs",
-        "latest": "Latest Tamil Kollywood songs 2026",
-        "romantic": "Tamil romantic melody songs",
-        "party": "Tamil kuthu party dance songs",
-        "classics": "Ilaiyaraaja AR Rahman Tamil classics",
-        "newReleases": "New Tamil movie songs",
+        "trending": "tamil indie electronic ambient",
+        "latest": "tamil lofi fusion",
+        "romantic": "tamil acoustic piano melody",
+        "party": "tamil kuthu electronic remix",
+        "classics": "carnatic classical acoustic",
+        "newReleases": "new tamil indie beats",
     },
     "malayalam": {
         "id": "malayalam",
         "name": "Malayalam",
-        "trending": "Malayalam trending hit songs",
-        "latest": "Latest Malayalam songs 2026",
-        "romantic": "Malayalam romantic melody songs",
-        "party": "Malayalam dance party songs",
-        "classics": "Yesudas Malayalam evergreen classics",
-        "newReleases": "New Malayalam film songs",
+        "trending": "malayalam indie chill ambient",
+        "latest": "kerala indie electronic",
+        "romantic": "malayalam acoustic piano rain",
+        "party": "kerala folk electronic remix",
+        "classics": "kerala classical instrumental",
+        "newReleases": "new malayalam indie",
     },
     "kannada": {
         "id": "kannada",
         "name": "Kannada",
-        "trending": "Kannada Sandalwood trending songs",
-        "latest": "Latest Kannada songs 2026",
-        "romantic": "Kannada romantic melody songs",
-        "party": "Kannada mass party dance songs",
-        "classics": "Dr Rajkumar Kannada classic hits",
-        "newReleases": "New Kannada movie songs",
+        "trending": "kannada indie electronic soul",
+        "latest": "bengaluru indie electronic",
+        "romantic": "karnataka acoustic jazz ambient",
+        "party": "kannada dance electronic bass",
+        "classics": "south indian classical flute",
+        "newReleases": "new kannada indie",
     },
 }
 
@@ -97,9 +97,11 @@ async def health_check():
     return {
         "status": "ok",
         "service": "BEATIFY FastAPI",
+        "audioOnly": True,
         "providers": {
-            "youtube": youtube_provider.is_configured(),
+            "audius": audius_provider.is_configured(),
             "licensed": licensed_provider.is_configured(),
+            "youtube": False,
         },
         "supabaseConfigured": supabase_service.is_configured(),
         "supportedLanguages": list(SUPPORTED_LANGUAGES.keys()),
@@ -109,13 +111,16 @@ async def health_check():
 @router.get("/providers")
 async def list_providers():
     return {
+        "audioOnly": True,
         "providers": [
             {
-                "id": youtube_provider.provider_id,
-                "name": youtube_provider.display_name,
-                "configured": youtube_provider.is_configured(),
-                "playbackMode": "full_embed",
-                "requiresKey": "YOUTUBE_API_KEY",
+                "id": audius_provider.provider_id,
+                "name": audius_provider.display_name,
+                "configured": audius_provider.is_configured(),
+                "playbackMode": "full_audio",
+                "freeTier": True,
+                "cost": "0",
+                "catalogScope": "Independent & open-audio creators (no commercial film labels)",
             },
             {
                 "id": licensed_provider.provider_id,
@@ -124,19 +129,19 @@ async def list_providers():
                 "playbackMode": "full_audio",
                 "requiresKey": "LICENSED_PROVIDER_BASE_URL + LICENSED_PROVIDER_API_KEY",
             },
-        ]
+        ],
     }
 
 
-@router.get("/youtube/search")
-async def youtube_search(
+@router.get("/audius/search")
+async def audius_search(
     q: str = Query(..., min_length=1),
     language: str = Query("all"),
     latest: bool = Query(False),
     page_token: Optional[str] = Query(None),
     limit: int = Query(12, ge=1, le=25),
 ):
-    return await youtube_provider.search_tracks(
+    return await audius_provider.search_tracks(
         query=q,
         language=language,
         latest=latest,
@@ -158,9 +163,10 @@ async def global_search(
         return {
             "query": "",
             "language": language,
-            "youtube": {
-                "provider": "youtube",
-                "configured": youtube_provider.is_configured(),
+            "audioOnly": True,
+            "audius": {
+                "provider": "audius",
+                "configured": audius_provider.is_configured(),
                 "items": [],
                 "nextPageToken": None,
                 "prevPageToken": None,
@@ -175,7 +181,7 @@ async def global_search(
             },
         }
 
-    yt_task = youtube_provider.search_tracks(
+    aud_task = audius_provider.search_tracks(
         query=clean_q,
         language=language,
         latest=latest,
@@ -190,11 +196,12 @@ async def global_search(
         limit=limit,
     )
 
-    yt_res, lic_res = await asyncio.gather(yt_task, lic_task)
+    aud_res, lic_res = await asyncio.gather(aud_task, lic_task)
     return {
         "query": clean_q,
         "language": language,
-        "youtube": yt_res,
+        "audioOnly": True,
+        "audius": aud_res,
         "licensed": lic_res,
     }
 
@@ -213,8 +220,8 @@ async def get_language_hub(
     query_for_section = profile.get(section, profile["trending"])
     is_latest = section in ("latest", "newReleases")
 
-    yt_res, lic_res = await asyncio.gather(
-        youtube_provider.search_tracks(
+    aud_res, lic_res = await asyncio.gather(
+        audius_provider.search_tracks(
             query=query_for_section,
             language=key,
             latest=is_latest,
@@ -234,6 +241,7 @@ async def get_language_hub(
         "id": key,
         "name": profile["name"],
         "section": section,
-        "youtube": yt_res,
+        "audioOnly": True,
+        "audius": aud_res,
         "licensed": lic_res,
     }

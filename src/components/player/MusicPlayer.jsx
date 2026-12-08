@@ -9,7 +9,6 @@ import {
   Shuffle,
   SkipBack,
   SkipForward,
-  Video,
   Volume1,
   Volume2,
   VolumeX,
@@ -22,9 +21,6 @@ import { formatDuration } from '../../utils/formatters';
 export function MusicPlayer() {
   const {
     currentTrack,
-    isYouTubeTrack,
-    isVideoOpen,
-    toggleVideoStage,
     isPlaying,
     isBuffering,
     currentTime,
@@ -53,8 +49,10 @@ export function MusicPlayer() {
   const VolumeIcon = effectiveVolume === 0 ? VolumeX : effectiveVolume < 0.5 ? Volume1 : Volume2;
 
   const sourceLabel =
-    currentTrack?.sourceType === 'youtube'
-      ? 'YouTube · Screen-On'
+    currentTrack?.sourceType === 'audius'
+      ? currentTrack?.isFullLength
+        ? 'Audius · Open Audio'
+        : 'Audius · Verified Clip'
       : currentTrack?.sourceType === 'licensed'
         ? 'Licensed · Background Audio'
         : 'Studio Demo · Background Audio';
@@ -74,7 +72,7 @@ export function MusicPlayer() {
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-semibold text-white truncate">{currentTrack.title}</p>
                 <p className="text-[11px] text-[#CBD5E1] truncate">
-                  {currentTrack.artistName} · {isYouTubeTrack ? 'YouTube (Screen-On)' : 'Background Audio'}
+                  {currentTrack.artistName} · {currentTrack.sourceType === 'audius' ? 'Audius Audio' : 'Studio Demo'}
                 </p>
               </div>
             </div>
@@ -261,23 +259,8 @@ export function MusicPlayer() {
           </div>
         </div>
 
-        {/* Right: Video Stage, Queue & Volume */}
+        {/* Right: Queue & Volume */}
         <div className="flex items-center justify-end gap-2.5 w-[29%]">
-          {isYouTubeTrack && (
-            <button
-              type="button"
-              onClick={toggleVideoStage}
-              aria-label="Toggle video size"
-              className={`p-2 rounded-xl transition-all cursor-pointer ${
-                isVideoOpen
-                  ? 'bg-[#A855F7]/25 text-white border border-[#A855F7]/45 shadow-[0_0_14px_rgba(168,85,247,0.3)]'
-                  : 'text-[#CBD5E1] hover:text-white hover:bg-white/[0.08]'
-              }`}
-            >
-              <Video className="w-4 h-4" />
-            </button>
-          )}
-
           <button
             type="button"
             onClick={toggleQueueDrawer}

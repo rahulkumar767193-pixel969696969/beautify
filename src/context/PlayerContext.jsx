@@ -5,40 +5,10 @@ import { useLibrary } from './LibraryContext';
 const PlayerContext = createContext(null);
 const PLAYER_STORAGE_KEY = 'beatify_player_state_v1';
 
-let ytApiPromise = null;
-
-function loadYouTubeIframeApi() {
-  if (typeof window === 'undefined') return Promise.reject();
-  if (window.YT && window.YT.Player) return Promise.resolve(window.YT);
-  if (ytApiPromise) return ytApiPromise;
-
-  ytApiPromise = new Promise((resolve) => {
-    const prevCallback = window.onYouTubeIframeAPIReady;
-    window.onYouTubeIframeAPIReady = () => {
-      if (typeof prevCallback === 'function') prevCallback();
-      resolve(window.YT);
-    };
-
-    const existingScript = document.querySelector('script[src*="youtube.com/iframe_api"]');
-    if (!existingScript) {
-      const tag = document.createElement('script');
-      tag.src = 'https://www.youtube.com/iframe_api';
-      tag.async = true;
-      document.head.appendChild(tag);
-    }
-  });
-
-  return ytApiPromise;
-}
-
 let persistentAudioEl = null;
 
 function getTrackAudioSource(track) {
   return track?.authorizedAudioUrl || track?.audioUrl || null;
-}
-
-function isTrackYouTube(track) {
-  return track?.sourceType === 'youtube' && Boolean(track?.youtubeVideoId);
 }
 
 function inferImageMimeType(url) {
@@ -51,7 +21,8 @@ function inferImageMimeType(url) {
 }
 
 function buildMediaArtworkList(cover) {
-  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://beautify-coral.vercel.app';
+  const origin =
+    typeof window !== 'undefined' ? window.location.origin : 'https://beautify-coral.vercel.app';
   const png192 = new URL('/icons/icon-192.png', origin).href;
   const png512 = new URL('/icons/icon-512.png', origin).href;
 
@@ -79,9 +50,15 @@ function buildMediaArtworkList(cover) {
     ];
   }
 
-  const entry512 = mime ? { src: resolved, sizes: '512x512', type: mime } : { src: resolved, sizes: '512x512' };
-  const entry256 = mime ? { src: resolved, sizes: '256x256', type: mime } : { src: resolved, sizes: '256x256' };
-  const entry96 = mime ? { src: resolved, sizes: '96x96', type: mime } : { src: resolved, sizes: '96x96' };
+  const entry512 = mime
+    ? { src: resolved, sizes: '512x512', type: mime }
+    : { src: resolved, sizes: '512x512' };
+  const entry256 = mime
+    ? { src: resolved, sizes: '256x256', type: mime }
+    : { src: resolved, sizes: '256x256' };
+  const entry96 = mime
+    ? { src: resolved, sizes: '96x96', type: mime }
+    : { src: resolved, sizes: '96x96' };
   return [entry96, entry256, entry512];
 }
 
@@ -159,10 +136,6 @@ export function PlayerProvider({ children }) {
     audioRef.current.setAttribute('playsinline', '');
   }
 
-  const ytPlayerRef = useRef(null);
-  const ytHostRef = useRef(null);
-  const ytPollRef = useRef(null);
-  const ytPausedInBackgroundRef = useRef(false);
   const lastPositionSyncRef = useRef(0);
 
   const [queue, setQueue] = useState(() => (saved?.queue?.length ? saved.queue : TRACKS));
@@ -185,14 +158,10 @@ export function PlayerProvider({ children }) {
   const [isShuffled, setIsShuffled] = useState(Boolean(saved?.isShuffled));
   const [repeatMode, setRepeatMode] = useState(saved?.repeatMode || 'off');
   const [isQueueOpen, setIsQueueOpen] = useState(false);
-  const [isVideoOpen, setIsVideoOpen] = useState(false);
-  const [ytError, setYtError] = useState(null);
-  const [backgroundNotice, setBackgroundNotice] = useState(null);
 
   const currentTrack = queue[queueIndex] || TRACKS[0];
-  const authorizedAudioSrc = currentTrack?.authorizedAudioUrl || currentTrack?.audioUrl || null;
-  const isYouTubeTrack = currentTrack?.sourceType === 'youtube' && Boolean(currentTrack?.youtubeVideoId);
-  const supportsBackgroundAudio = !isYouTubeTrack && Boolean(authorizedAudioSrc);
+  const authorizedAudioSrc = getTrackAudioSource(currentTrack);
+  const supportsBackgroundAudio = Boolean(authorizedAudioSrc);
 
   const stateRef = useRef({
     queue,
@@ -200,7 +169,6 @@ export function PlayerProvider({ children }) {
     isShuffled,
     repeatMode,
     isPlaying,
-    isYouTubeTrack,
     volume,
     isMuted,
     currentTime,
@@ -212,7 +180,6 @@ export function PlayerProvider({ children }) {
     isShuffled,
     repeatMode,
     isPlaying,
-    isYouTubeTrack,
     volume,
     isMuted,
     currentTime,
@@ -240,42 +207,17 @@ export function PlayerProvider({ children }) {
     }
   }, [queue, queueIndex, activeContext, Math.floor(currentTime), volume, isMuted, isShuffled, repeatMode]);
 
-  const stopYtPolling = useCallback(() => {
-    if (ytPollRef.current) {
-      clearInterval(ytPollRef.current);
-      ytPollRef.current = null;
-    }
-  }, []);
-
-  const startYtPolling = useCallback(() => {
-    stopYtPolling();
-    ytPollRef.current = setInterval(() => {
-      const player = ytPlayerRef.current;
-      if (!player || typeof player.getCurrentTime !== 'function') return;
-      const ct = player.getCurrentTime();
-      const dur = player.getDuration();
-      if (Number.isFinite(ct)) setCurrentTime(ct);
-      if (Number.isFinite(dur) && dur > 0) setDuration(dur);
-    }, 250);
-  }, [stopYtPolling]);
-
   const startHtmlAudioDirect = useCallback(
     (track, shouldPlay = true) => {
       const audio = audioRef.current;
-      if (!audio || !track || isTrackYouTube(track)) return false;
+      if (!audio || !track) return false;
       const src = getTrackAudioSource(track);
       if (!src) {
         audio.pause();
         setIsPlaying(false);
+        setIsBuffering(false);
+        showToast('No authorized audio stream is available for this track.');
         return false;
-      }
-
-      if (ytPlayerRef.current && typeof ytPlayerRef.current.pauseVideo === 'function') {
-        try {
-          ytPlayerRef.current.pauseVideo();
-        } catch {
-          // Ignore
-        }
       }
 
       const targetHref = new URL(src, window.location.origin).href;
@@ -316,7 +258,7 @@ export function PlayerProvider({ children }) {
       }
       return true;
     },
-    []
+    [showToast]
   );
 
   const playNext = useCallback(
@@ -326,20 +268,15 @@ export function PlayerProvider({ children }) {
 
       if (isAutoAdvance && repeat === 'one') {
         const current = q[idx];
-        if (current?.sourceType === 'youtube' && ytPlayerRef.current?.seekTo) {
-          ytPlayerRef.current.seekTo(0, true);
-          ytPlayerRef.current.playVideo();
-        } else {
-          audioRef.current.currentTime = 0;
-          audioRef.current.play().catch(() => {});
-          syncMediaPositionState(
-            Number.isFinite(audioRef.current.duration) && audioRef.current.duration > 0
-              ? audioRef.current.duration
-              : current?.duration || 0,
-            0,
-            true
-          );
-        }
+        audioRef.current.currentTime = 0;
+        audioRef.current.play().catch(() => {});
+        syncMediaPositionState(
+          Number.isFinite(audioRef.current.duration) && audioRef.current.duration > 0
+            ? audioRef.current.duration
+            : current?.duration || 0,
+          0,
+          true
+        );
         setCurrentTime(0);
         setIsPlaying(true);
         return;
@@ -361,35 +298,27 @@ export function PlayerProvider({ children }) {
       }
 
       const nextTrack = q[nextIdx];
-      // Drive the persistent HTMLAudioElement synchronously inside the ended/next event
+      // Drive the persistent HTMLAudioElement synchronously inside ended/next handlers
       // so Android Chrome keeps background audio focus alive while screen is locked.
-      if (nextTrack && !isTrackYouTube(nextTrack)) {
-        startHtmlAudioDirect(nextTrack, true);
-      }
+      const started = nextTrack ? startHtmlAudioDirect(nextTrack, true) : false;
       setQueueIndex(nextIdx);
-      setIsPlaying(true);
-      if (nextTrack) recordRecentlyPlayed(nextTrack);
+      setIsPlaying(started);
+      if (nextTrack && started) recordRecentlyPlayed(nextTrack);
     },
     [recordRecentlyPlayed, startHtmlAudioDirect]
   );
 
   const playPrevious = useCallback(() => {
-    const activeTime = !stateRef.current.isYouTubeTrack
-      ? audioRef.current.currentTime || currentTime
-      : currentTime;
+    const activeTime = audioRef.current.currentTime || currentTime;
     if (activeTime > 3) {
-      if (stateRef.current.isYouTubeTrack && ytPlayerRef.current?.seekTo) {
-        ytPlayerRef.current.seekTo(0, true);
-      } else {
-        audioRef.current.currentTime = 0;
-        syncMediaPositionState(
-          Number.isFinite(audioRef.current.duration) && audioRef.current.duration > 0
-            ? audioRef.current.duration
-            : stateRef.current.duration,
-          0,
-          !audioRef.current.paused
-        );
-      }
+      audioRef.current.currentTime = 0;
+      syncMediaPositionState(
+        Number.isFinite(audioRef.current.duration) && audioRef.current.duration > 0
+          ? audioRef.current.duration
+          : stateRef.current.duration,
+        0,
+        !audioRef.current.paused
+      );
       setCurrentTime(0);
       return;
     }
@@ -398,38 +327,34 @@ export function PlayerProvider({ children }) {
     if (q.length === 0) return;
     const prevIdx = idx - 1 < 0 ? q.length - 1 : idx - 1;
     const prevTrack = q[prevIdx];
-    if (prevTrack && !isTrackYouTube(prevTrack)) {
-      startHtmlAudioDirect(prevTrack, true);
-    }
+    const started = prevTrack ? startHtmlAudioDirect(prevTrack, true) : false;
     setQueueIndex(prevIdx);
-    setIsPlaying(true);
-    if (prevTrack) recordRecentlyPlayed(prevTrack);
+    setIsPlaying(started);
+    if (prevTrack && started) recordRecentlyPlayed(prevTrack);
   }, [currentTime, recordRecentlyPlayed, startHtmlAudioDirect]);
 
   useEffect(() => {
     const audio = audioRef.current;
 
     const handleTimeUpdate = () => {
-      if (!stateRef.current.isYouTubeTrack) setCurrentTime(audio.currentTime || 0);
+      setCurrentTime(audio.currentTime || 0);
     };
     const handleDurationSync = () => {
-      if (!stateRef.current.isYouTubeTrack && Number.isFinite(audio.duration) && audio.duration > 0) {
+      if (Number.isFinite(audio.duration) && audio.duration > 0) {
         setDuration(audio.duration);
         syncMediaPositionState(audio.duration, audio.currentTime || 0, !audio.paused);
       }
     };
     const handleEnded = () => {
-      if (!stateRef.current.isYouTubeTrack) playNext(true);
+      playNext(true);
     };
     const handlePlay = () => {
-      if (!stateRef.current.isYouTubeTrack) {
-        setIsPlaying(true);
-        setIsBuffering(false);
-        handleDurationSync();
-      }
+      setIsPlaying(true);
+      setIsBuffering(false);
+      handleDurationSync();
     };
     const handlePause = () => {
-      if (!stateRef.current.isYouTubeTrack && !audio.ended) {
+      if (!audio.ended) {
         setIsPlaying(false);
         setIsBuffering(false);
         if (Number.isFinite(audio.duration) && audio.duration > 0) {
@@ -438,21 +363,19 @@ export function PlayerProvider({ children }) {
       }
     };
     const handleWaiting = () => {
-      if (!stateRef.current.isYouTubeTrack) setIsBuffering(true);
+      setIsBuffering(true);
     };
     const handleCanPlay = () => {
-      if (!stateRef.current.isYouTubeTrack) setIsBuffering(false);
+      setIsBuffering(false);
     };
     const handleSeeked = () => {
-      if (!stateRef.current.isYouTubeTrack && Number.isFinite(audio.duration) && audio.duration > 0) {
+      if (Number.isFinite(audio.duration) && audio.duration > 0) {
         syncMediaPositionState(audio.duration, audio.currentTime || 0, !audio.paused);
       }
     };
     const handleAudioError = () => {
-      if (!stateRef.current.isYouTubeTrack) {
-        setIsBuffering(false);
-        setIsPlaying(false);
-      }
+      setIsBuffering(false);
+      setIsPlaying(false);
     };
 
     audio.addEventListener('timeupdate', handleTimeUpdate);
@@ -484,159 +407,40 @@ export function PlayerProvider({ children }) {
     };
   }, [playNext]);
 
-  // Synchronize HTML5 Audio vs YouTube IFrame Player API
+  // Keep HTMLAudioElement synchronized with current track selection
   useEffect(() => {
     if (!currentTrack) return;
     const audio = audioRef.current;
-    setYtError(null);
-    ytPausedInBackgroundRef.current = false;
 
-    if (isYouTubeTrack) {
+    if (!authorizedAudioSrc) {
       audio.pause();
-      setIsVideoOpen(true);
-      setCurrentTime(0);
-      setDuration(currentTrack.duration || 0);
-      setIsBuffering(true);
-
-      let cancelled = false;
-      loadYouTubeIframeApi().then((YT) => {
-        if (cancelled || !ytHostRef.current) return;
-
-        if (ytPlayerRef.current && typeof ytPlayerRef.current.loadVideoById === 'function') {
-          ytPlayerRef.current.setVolume(
-            stateRef.current.isMuted ? 0 : Math.round(stateRef.current.volume * 100)
-          );
-          ytPlayerRef.current.loadVideoById(currentTrack.youtubeVideoId);
-          return;
-        }
-
-        ytPlayerRef.current = new YT.Player(ytHostRef.current, {
-          videoId: currentTrack.youtubeVideoId,
-          width: '100%',
-          height: '100%',
-          playerVars: {
-            autoplay: 1,
-            controls: 1,
-            rel: 0,
-            modestbranding: 0,
-            playsinline: 1,
-            origin: window.location.origin,
-          },
-          events: {
-            onReady: (event) => {
-              event.target.setVolume(
-                stateRef.current.isMuted ? 0 : Math.round(stateRef.current.volume * 100)
-              );
-              const dur = event.target.getDuration();
-              if (Number.isFinite(dur) && dur > 0) setDuration(dur);
-              if (stateRef.current.isPlaying) event.target.playVideo();
-            },
-            onStateChange: (event) => {
-              const YTState = window.YT?.PlayerState;
-              if (!YTState) return;
-              if (event.data === YTState.PLAYING) {
-                ytPausedInBackgroundRef.current = false;
-                setBackgroundNotice(null);
-                setIsPlaying(true);
-                setIsBuffering(false);
-                const dur = event.target.getDuration();
-                if (Number.isFinite(dur) && dur > 0) setDuration(dur);
-                startYtPolling();
-              } else if (event.data === YTState.PAUSED) {
-                setIsPlaying(false);
-                setIsBuffering(false);
-                stopYtPolling();
-                if (typeof document !== 'undefined' && document.hidden) {
-                  ytPausedInBackgroundRef.current = true;
-                  setBackgroundNotice(
-                    'Mobile browsers pause YouTube embeds when the screen locks. Authorised audio tracks continue playing in the background.'
-                  );
-                }
-              } else if (event.data === YTState.BUFFERING) {
-                setIsBuffering(true);
-              } else if (event.data === YTState.ENDED) {
-                stopYtPolling();
-                playNext(true);
-              }
-            },
-            onError: () => {
-              setIsBuffering(false);
-              setIsPlaying(false);
-              stopYtPolling();
-              setYtError('This video cannot be embedded by the uploader.');
-              showToast('Video embed restricted by owner.');
-            },
-          },
-        });
-      });
-
-      return () => {
-        cancelled = true;
-      };
-    } else {
-      setBackgroundNotice(null);
-      stopYtPolling();
-      if (ytPlayerRef.current && typeof ytPlayerRef.current.pauseVideo === 'function') {
-        try {
-          ytPlayerRef.current.pauseVideo();
-        } catch {
-          // Ignore
-        }
-      }
-
-      if (!authorizedAudioSrc) {
-        audio.pause();
-        setIsPlaying(false);
-        return;
-      }
-
-      const targetHref = new URL(authorizedAudioSrc, window.location.origin).href;
-      const srcChanged = audio.src !== targetHref;
-      if (srcChanged) {
-        audio.src = authorizedAudioSrc;
-        audio.load();
-        setCurrentTime(0);
-        setDuration(currentTrack.duration || 0);
-      }
-
-      if (stateRef.current.isPlaying && (srcChanged || audio.paused)) {
-        audio.play().catch(() => setIsPlaying(false));
-      }
-    }
-  }, [currentTrack, isYouTubeTrack, authorizedAudioSrc, startYtPolling, stopYtPolling, playNext, showToast]);
-
-  useEffect(() => {
-    const audio = audioRef.current;
-    audio.volume = isMuted ? 0 : volume;
-
-    if (ytPlayerRef.current && typeof ytPlayerRef.current.setVolume === 'function') {
-      try {
-        if (isMuted) ytPlayerRef.current.mute();
-        else {
-          ytPlayerRef.current.unMute();
-          ytPlayerRef.current.setVolume(Math.round(volume * 100));
-        }
-      } catch {
-        // Ignore
-      }
-    }
-  }, [volume, isMuted]);
-
-  useEffect(() => () => stopYtPolling(), [stopYtPolling]);
-
-  const togglePlayPause = useCallback(() => {
-    if (!currentTrack) return;
-    if (isYouTubeTrack) {
-      const player = ytPlayerRef.current;
-      if (!player) return;
-      if (isPlaying) player.pauseVideo();
-      else player.playVideo();
+      setIsPlaying(false);
       return;
     }
 
+    const targetHref = new URL(authorizedAudioSrc, window.location.origin).href;
+    const srcChanged = audio.src !== targetHref;
+    if (srcChanged) {
+      audio.src = authorizedAudioSrc;
+      audio.load();
+      setCurrentTime(0);
+      setDuration(currentTrack.duration || 0);
+    }
+
+    if (stateRef.current.isPlaying && (srcChanged || audio.paused)) {
+      audio.play().catch(() => setIsPlaying(false));
+    }
+  }, [currentTrack, authorizedAudioSrc]);
+
+  useEffect(() => {
+    audioRef.current.volume = isMuted ? 0 : volume;
+  }, [volume, isMuted]);
+
+  const togglePlayPause = useCallback(() => {
+    if (!currentTrack) return;
     const audio = audioRef.current;
     if (!authorizedAudioSrc) {
-      showToast('No authorized audio stream available for this track.');
+      showToast('No authorized audio stream is available for this track.');
       return;
     }
 
@@ -657,11 +461,16 @@ export function PlayerProvider({ children }) {
         })
         .catch(() => setIsPlaying(false));
     }
-  }, [currentTrack, isYouTubeTrack, authorizedAudioSrc, isPlaying, recordRecentlyPlayed, showToast]);
+  }, [currentTrack, authorizedAudioSrc, recordRecentlyPlayed, showToast]);
 
   const playTrack = useCallback(
     (track, trackList = TRACKS, context = null) => {
       if (!track) return;
+      if (!getTrackAudioSource(track)) {
+        showToast('No authorized audio stream is available for this track.');
+        return;
+      }
+
       const list = trackList && trackList.length > 0 ? trackList : [track];
       registerTracks(list);
 
@@ -674,27 +483,26 @@ export function PlayerProvider({ children }) {
         return;
       }
 
-      if (!isTrackYouTube(track)) {
-        startHtmlAudioDirect(track, true);
-      }
+      startHtmlAudioDirect(track, true);
       setQueue(nextList);
       setQueueIndex(targetIdx);
       if (context) setActiveContext(context);
       setIsPlaying(true);
       recordRecentlyPlayed(track);
     },
-    [currentTrack, activeContext, togglePlayPause, recordRecentlyPlayed, registerTracks, startHtmlAudioDirect]
+    [currentTrack, activeContext, togglePlayPause, recordRecentlyPlayed, registerTracks, startHtmlAudioDirect, showToast]
   );
 
   const playCollection = useCallback(
     (tracks, { startIndex = 0, shuffle = false, context = null } = {}) => {
-      if (!tracks || tracks.length === 0) {
-        showToast('No playable tracks in this collection.');
+      const playable = (tracks || []).filter((t) => Boolean(getTrackAudioSource(t)));
+      if (playable.length === 0) {
+        showToast('No playable audio tracks in this collection.');
         return;
       }
-      registerTracks(tracks);
+      registerTracks(playable);
 
-      const ordered = [...tracks];
+      const ordered = [...playable];
       if (shuffle) {
         setIsShuffled(true);
         for (let i = ordered.length - 1; i > 0; i--) {
@@ -705,7 +513,7 @@ export function PlayerProvider({ children }) {
       const idx = Math.max(0, Math.min(startIndex, ordered.length - 1));
       const firstTrack = ordered[idx];
 
-      if (firstTrack && !isTrackYouTube(firstTrack)) {
+      if (firstTrack) {
         startHtmlAudioDirect(firstTrack, true);
       }
       setQueue(ordered);
@@ -719,16 +527,15 @@ export function PlayerProvider({ children }) {
 
   const seekTo = useCallback(
     (seconds) => {
-      const clamped = Math.max(0, Math.min(seconds, duration || 0));
-      if (isYouTubeTrack && ytPlayerRef.current?.seekTo) {
-        ytPlayerRef.current.seekTo(clamped, true);
-        setCurrentTime(clamped);
-        return;
-      }
+      const maxDur =
+        Number.isFinite(audioRef.current?.duration) && audioRef.current.duration > 0
+          ? audioRef.current.duration
+          : duration || 0;
+      const clamped = Math.max(0, Math.min(seconds, maxDur));
       audioRef.current.currentTime = clamped;
       setCurrentTime(clamped);
     },
-    [duration, isYouTubeTrack]
+    [duration]
   );
 
   const setVolumeLevel = useCallback(
@@ -766,6 +573,10 @@ export function PlayerProvider({ children }) {
   const addToQueue = useCallback(
     (track) => {
       if (!track) return;
+      if (!getTrackAudioSource(track)) {
+        showToast('Track cannot be queued without an authorized audio stream.');
+        return;
+      }
       registerTracks(track);
       setQueue((prev) => [...prev, track]);
       showToast(`Added "${track.title}" to queue`);
@@ -777,12 +588,10 @@ export function PlayerProvider({ children }) {
     (idx) => {
       const track = queue[idx];
       if (!track) return;
-      if (!isTrackYouTube(track)) {
-        startHtmlAudioDirect(track, true);
-      }
+      const started = startHtmlAudioDirect(track, true);
       setQueueIndex(idx);
-      setIsPlaying(true);
-      recordRecentlyPlayed(track);
+      setIsPlaying(started);
+      if (started) recordRecentlyPlayed(track);
     },
     [queue, recordRecentlyPlayed, startHtmlAudioDirect]
   );
@@ -806,8 +615,6 @@ export function PlayerProvider({ children }) {
   }, [queueIndex, showToast]);
 
   const toggleQueueDrawer = useCallback(() => setIsQueueOpen((prev) => !prev), []);
-  const toggleVideoStage = useCallback(() => setIsVideoOpen((prev) => !prev), []);
-  const dismissBackgroundNotice = useCallback(() => setBackgroundNotice(null), []);
 
   // Media Session API: Lock-screen metadata & Bluetooth/headphone transport controls
   useEffect(() => {
@@ -826,10 +633,11 @@ export function PlayerProvider({ children }) {
 
   // Keep Media Session positionState synchronized for lock-screen scrubber
   useEffect(() => {
-    const activeDuration = !isYouTubeTrack && Number.isFinite(audioRef.current?.duration) && audioRef.current.duration > 0
-      ? audioRef.current.duration
-      : duration;
-    const activePosition = !isYouTubeTrack && Number.isFinite(audioRef.current?.currentTime)
+    const activeDuration =
+      Number.isFinite(audioRef.current?.duration) && audioRef.current.duration > 0
+        ? audioRef.current.duration
+        : duration;
+    const activePosition = Number.isFinite(audioRef.current?.currentTime)
       ? audioRef.current.currentTime
       : currentTime;
 
@@ -840,66 +648,51 @@ export function PlayerProvider({ children }) {
     lastPositionSyncRef.current = now;
 
     syncMediaPositionState(activeDuration, activePosition, isPlaying);
-  }, [currentTime, duration, isPlaying, isYouTubeTrack]);
+  }, [currentTime, duration, isPlaying]);
 
   // Register Media Session transport & Bluetooth/headphone handlers
   useEffect(() => {
     if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
 
     const getEffectiveDuration = () => {
-      if (!stateRef.current.isYouTubeTrack) {
-        const ad = audioRef.current?.duration;
-        if (Number.isFinite(ad) && ad > 0) return ad;
-      }
+      const ad = audioRef.current?.duration;
+      if (Number.isFinite(ad) && ad > 0) return ad;
       return stateRef.current.duration || 0;
     };
 
-    const getEffectivePosition = () => {
-      if (!stateRef.current.isYouTubeTrack) {
-        return audioRef.current?.currentTime || 0;
-      }
-      return stateRef.current.currentTime || 0;
-    };
+    const getEffectivePosition = () => audioRef.current?.currentTime || 0;
 
     const actions = [
       [
         'play',
         () => {
-          if (!stateRef.current.isYouTubeTrack) {
-            const audio = audioRef.current;
-            const activeTrack = stateRef.current.queue[stateRef.current.queueIndex];
-            const src = getTrackAudioSource(activeTrack);
-            if (!audio || !src) return;
-            const targetHref = new URL(src, window.location.origin).href;
-            if (audio.src !== targetHref) {
-              audio.src = src;
-              audio.load();
-            }
-            if (audio.paused) {
-              audio
-                .play()
-                .then(() => {
-                  setIsPlaying(true);
-                  syncMediaPositionState(getEffectiveDuration(), audio.currentTime || 0, true);
-                })
-                .catch(() => setIsPlaying(false));
-            }
-          } else if (!stateRef.current.isPlaying) {
-            togglePlayPause();
+          const audio = audioRef.current;
+          const activeTrack = stateRef.current.queue[stateRef.current.queueIndex];
+          const src = getTrackAudioSource(activeTrack);
+          if (!audio || !src) return;
+          const targetHref = new URL(src, window.location.origin).href;
+          if (audio.src !== targetHref) {
+            audio.src = src;
+            audio.load();
+          }
+          if (audio.paused) {
+            audio
+              .play()
+              .then(() => {
+                setIsPlaying(true);
+                syncMediaPositionState(getEffectiveDuration(), audio.currentTime || 0, true);
+              })
+              .catch(() => setIsPlaying(false));
           }
         },
       ],
       [
         'pause',
         () => {
-          if (!stateRef.current.isYouTubeTrack) {
-            const audio = audioRef.current;
-            if (audio && !audio.paused) audio.pause();
-            setIsPlaying(false);
-            syncMediaPositionState(getEffectiveDuration(), audio?.currentTime || 0, false);
-          } else if (stateRef.current.isPlaying) {
-            togglePlayPause();
-          }
+          const audio = audioRef.current;
+          if (audio && !audio.paused) audio.pause();
+          setIsPlaying(false);
+          syncMediaPositionState(getEffectiveDuration(), audio?.currentTime || 0, false);
         },
       ],
       ['previoustrack', () => playPrevious()],
@@ -935,19 +728,14 @@ export function PlayerProvider({ children }) {
       [
         'stop',
         () => {
-          if (!stateRef.current.isYouTubeTrack) {
-            const audio = audioRef.current;
-            if (audio) {
-              audio.pause();
-              audio.currentTime = 0;
-            }
-            setIsPlaying(false);
-            setCurrentTime(0);
-            syncMediaPositionState(getEffectiveDuration(), 0, false);
-          } else {
-            if (stateRef.current.isPlaying) togglePlayPause();
-            seekTo(0);
+          const audio = audioRef.current;
+          if (audio) {
+            audio.pause();
+            audio.currentTime = 0;
           }
+          setIsPlaying(false);
+          setCurrentTime(0);
+          syncMediaPositionState(getEffectiveDuration(), 0, false);
         },
       ],
     ];
@@ -969,41 +757,26 @@ export function PlayerProvider({ children }) {
         }
       }
     };
-  }, [togglePlayPause, playPrevious, playNext, seekTo]);
+  }, [playPrevious, playNext, seekTo]);
 
   // Never pause authorized HTML5 audio on screen lock / hidden tab;
   // reconcile playback UI & Media Session state when returning to foreground.
   useEffect(() => {
     const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
-        if (ytPausedInBackgroundRef.current && stateRef.current.isYouTubeTrack) {
-          showToast('YouTube paused on screen lock. Authorised audio supports background play.');
+      if (document.visibilityState === 'visible' && audioRef.current) {
+        const audio = audioRef.current;
+        const actuallyPlaying = !audio.paused && !audio.ended;
+        setIsPlaying(actuallyPlaying);
+        if (Number.isFinite(audio.currentTime)) {
+          setCurrentTime(audio.currentTime);
         }
-
-        if (!stateRef.current.isYouTubeTrack && audioRef.current) {
-          const audio = audioRef.current;
-          const actuallyPlaying = !audio.paused && !audio.ended;
-          setIsPlaying(actuallyPlaying);
-          if (Number.isFinite(audio.currentTime)) {
-            setCurrentTime(audio.currentTime);
-          }
-          if (Number.isFinite(audio.duration) && audio.duration > 0) {
-            setDuration(audio.duration);
-            syncMediaPositionState(audio.duration, audio.currentTime || 0, actuallyPlaying);
-          }
-          if ('mediaSession' in navigator) {
-            try {
-              navigator.mediaSession.playbackState = actuallyPlaying ? 'playing' : 'paused';
-            } catch {
-              // Ignore
-            }
-          }
-          return;
+        if (Number.isFinite(audio.duration) && audio.duration > 0) {
+          setDuration(audio.duration);
+          syncMediaPositionState(audio.duration, audio.currentTime || 0, actuallyPlaying);
         }
-
         if ('mediaSession' in navigator) {
           try {
-            navigator.mediaSession.playbackState = stateRef.current.isPlaying ? 'playing' : 'paused';
+            navigator.mediaSession.playbackState = actuallyPlaying ? 'playing' : 'paused';
           } catch {
             // Ignore
           }
@@ -1013,7 +786,7 @@ export function PlayerProvider({ children }) {
 
     document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
-  }, [showToast]);
+  }, []);
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -1031,16 +804,8 @@ export function PlayerProvider({ children }) {
     <PlayerContext.Provider
       value={{
         currentTrack,
-        isYouTubeTrack,
         supportsBackgroundAudio,
         hasAuthorizedAudio: Boolean(authorizedAudioSrc),
-        backgroundNotice,
-        dismissBackgroundNotice,
-        ytHostRef,
-        ytError,
-        isVideoOpen,
-        setIsVideoOpen,
-        toggleVideoStage,
         queue,
         queueIndex,
         activeContext,

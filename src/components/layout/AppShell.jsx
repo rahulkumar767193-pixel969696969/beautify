@@ -2,7 +2,6 @@ import { CreatePlaylistModal } from '../modals/CreatePlaylistModal';
 import { Toast } from '../modals/Toast';
 import { MusicPlayer } from '../player/MusicPlayer';
 import { QueueDrawer } from '../player/QueueDrawer';
-import { YouTubeVideoStage } from '../player/YouTubeVideoStage';
 import { MobileNav } from './MobileNav';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
@@ -20,7 +19,6 @@ export function AppShell({ children }) {
           <main className="flex-1 overflow-y-auto px-4 sm:px-7 py-5 scroll-smooth">
             <div className="max-w-[1440px] mx-auto pb-8">{children}</div>
           </main>
-          <YouTubeVideoStage />
         </div>
 
         <QueueDrawer />

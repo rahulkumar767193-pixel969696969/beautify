@@ -53,7 +53,7 @@ export function WrappedPage() {
               </h1>
               <p className="text-xs sm:text-sm text-white/85 max-w-xl">
                 Calculated dynamically from your actual listening history across languages, studio
-                tracks, and YouTube videos.
+                demos, and Audius open audio tracks.
               </p>
             </div>
           </div>

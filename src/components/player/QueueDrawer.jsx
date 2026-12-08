@@ -117,7 +117,12 @@ export function QueueDrawer() {
                   >
                     <p className="text-xs font-semibold text-white truncate">{track.title}</p>
                     <p className="text-[11px] text-[#94A3B8] truncate">
-                      {track.artistName} · {track.sourceType === 'youtube' ? 'Screen-On' : 'BG Audio'}
+                      {track.artistName} ·{' '}
+                      {track.sourceType === 'audius'
+                        ? 'Audius'
+                        : track.sourceType === 'licensed'
+                          ? 'Licensed'
+                          : 'Studio Demo'}
                     </p>
                   </button>
 

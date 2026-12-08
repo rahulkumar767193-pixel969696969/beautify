@@ -31,25 +31,28 @@ function writeExtra(key, value) {
 
 function toSongMetadata(track) {
   if (!track || typeof track !== 'object' || !track.id) return null;
-  const rawYt = track.youtubeVideoId || track.youtubeId || null;
-  const isYouTube = track.sourceType === 'youtube' || Boolean(rawYt) || String(track.id).startsWith('yt-');
-  const ytId = rawYt || (String(track.id).startsWith('yt-') ? String(track.id).slice(3) : null);
+  const idStr = String(track.id);
+  const rawAud = track.audiusTrackId || (idStr.startsWith('aud-') ? idStr.slice(4) : null);
+  const isAudius = track.sourceType === 'audius' || Boolean(rawAud && idStr.startsWith('aud-'));
+  const isLicensed = track.sourceType === 'licensed';
+
   return {
-    id: String(track.id),
+    id: idStr,
     title: String(track.title || 'Untitled Track'),
-    artist_id: !isYouTube && track.artistId ? String(track.artistId) : null,
+    artist_id: !isAudius && track.artistId ? String(track.artistId) : null,
     artist_name: String(track.artistName || 'Unknown Artist'),
-    album_id: !isYouTube && track.albumId ? String(track.albumId) : null,
+    album_id: !isAudius && track.albumId ? String(track.albumId) : null,
     album_title: String(track.albumTitle || ''),
     language: String(track.language || 'hindi'),
     genre: String(track.genre || 'Music'),
     mood: String(track.mood || 'trending'),
     duration_seconds: Math.max(0, Math.round(Number(track.duration) || 0)),
     cover_url: track.cover || null,
-    provider: isYouTube ? 'youtube' : track.sourceType === 'licensed' ? 'licensed' : 'studio_demo',
-    youtube_video_id: ytId,
-    audio_url: isYouTube ? null : track.audioUrl || null,
-    is_full_length: Boolean(track.isFullLength ?? isYouTube),
+    provider: isAudius ? 'audius' : isLicensed ? 'licensed' : 'studio_demo',
+    youtube_video_id: null,
+    audius_track_id: isAudius ? rawAud : null,
+    audio_url: track.audioUrl || null,
+    is_full_length: Boolean(track.isFullLength ?? false),
   };
 }
 
@@ -380,16 +383,16 @@ export function LibraryProvider({ children }) {
   );
 
   const toggleDownloadPlaylist = useCallback(
-    (playlistId, hasYoutubeOnly = false) => {
-      if (hasYoutubeOnly) {
-        showToast('YouTube embeds stream online only. Local Beatify tracks cached.');
+    (playlistId, hasExternalStreams = false) => {
+      if (hasExternalStreams) {
+        showToast('External streams require internet. Local studio demo tracks cached.');
       }
       setDownloadedPlaylistIds((prev) => {
         const exists = prev.includes(playlistId);
         const next = exists ? prev.filter((id) => id !== playlistId) : [playlistId, ...prev];
         writeExtra(EXTRA_STORAGE_KEYS.DOWNLOADED_PLAYLISTS, next);
-        if (!hasYoutubeOnly) {
-          showToast(exists ? 'Removed offline cache' : 'Available offline for authorized tracks');
+        if (!hasExternalStreams) {
+          showToast(exists ? 'Removed offline cache' : 'Available offline for local demo tracks');
         }
         return next;
       });

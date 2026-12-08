@@ -45,7 +45,12 @@ export function TrackRow({
   const isCurrent = currentTrack?.id === track.id;
   const isTrackPlaying = isCurrent && isPlaying;
   const liked = isTrackLiked(track.id);
-  const isYouTube = track.sourceType === 'youtube';
+  const isAudius = track.sourceType === 'audius';
+  const isLicensed = track.sourceType === 'licensed';
+  const isLegacyUnavailable =
+    track.sourceType === 'legacy_video' ||
+    track.sourceType === 'youtube' ||
+    (!track.audioUrl && !track.authorizedAudioUrl);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -137,21 +142,39 @@ export function TrackRow({
             >
               {track.title}
             </button>
-            {isYouTube ? (
-              <span className="shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#A855F7]/20 text-[#E9D5FF] border border-[#A855F7]/30">
-                YouTube · Screen-On
+            {isLegacyUnavailable ? (
+              <span className="shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-white/[0.08] text-[#94A3B8] border border-white/15">
+                Unavailable
+              </span>
+            ) : isAudius ? (
+              <span
+                title={
+                  track.isFullLength
+                    ? 'Audius Open Audio — supports background playback'
+                    : 'Audius audio stream'
+                }
+                className="shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#A855F7]/20 text-[#E9D5FF] border border-[#A855F7]/30"
+              >
+                {track.isFullLength ? 'Audius · Open Audio' : 'Audius · Clip'}
+              </span>
+            ) : isLicensed ? (
+              <span
+                title="Licensed direct audio stream — supports background playback"
+                className="hidden sm:inline-block shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded bg-[#10B981]/15 text-[#6EE7B7] border border-[#10B981]/25"
+              >
+                Licensed
               </span>
             ) : (
               <span
-                title="Supports background and lock-screen playback"
+                title="Built-in studio demo WAV — supports background and lock-screen playback"
                 className="hidden sm:inline-block shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded bg-[#3B82F6]/15 text-[#93C5FD] border border-[#3B82F6]/25"
               >
-                Background Audio
+                Studio Demo
               </span>
             )}
           </div>
 
-          {track.artistId && !isYouTube ? (
+          {track.artistId && !isAudius && !isLegacyUnavailable ? (
             <Link
               to={`/artist/${track.artistId}`}
               onClick={(e) => e.stopPropagation()}
@@ -174,7 +197,7 @@ export function TrackRow({
       {/* Album Column */}
       {showAlbum && (
         <div className="hidden sm:block min-w-0">
-          {track.albumId && !isYouTube ? (
+          {track.albumId && !isAudius && !isLegacyUnavailable ? (
             <Link
               to={`/album/${track.albumId}`}
               onClick={(e) => e.stopPropagation()}
@@ -311,7 +334,7 @@ export function TrackRow({
 
               <div className="my-1 border-t border-white/[0.08]" />
 
-              {track.albumId && !isYouTube && (
+              {track.albumId && !isAudius && !isLegacyUnavailable && (
                 <Link
                   to={`/album/${track.albumId}`}
                   onClick={() => setMenuOpen(false)}
@@ -324,7 +347,7 @@ export function TrackRow({
 
               <Link
                 to={
-                  track.artistId && !isYouTube
+                  track.artistId && !isAudius && !isLegacyUnavailable
                     ? `/artist/${track.artistId}`
                     : `/search?q=${encodeURIComponent(track.artistName)}`
                 }
@@ -335,16 +358,16 @@ export function TrackRow({
                 Go to Artist
               </Link>
 
-              {track.youtubeUrl && (
+              {track.permalink && (
                 <a
-                  href={track.youtubeUrl}
+                  href={`https://audius.co${track.permalink}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => setMenuOpen(false)}
                   className="w-full flex items-center gap-2.5 px-3.5 py-2 hover:bg-white/[0.07] transition-colors"
                 >
                   <ExternalLink className="w-4 h-4 text-[#C0C0C0]" />
-                  Watch on YouTube
+                  View on Audius
                 </a>
               )}
 

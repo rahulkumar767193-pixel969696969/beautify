@@ -77,7 +77,7 @@ export function PlaylistPage() {
   const tracks = playlist.tracks || [];
   const playlistSaved = isPlaylistLiked(playlist.id);
   const playlistDownloaded = isPlaylistDownloaded(playlist.id);
-  const hasYoutubeTracks = tracks.some((t) => t.sourceType === 'youtube');
+  const hasExternalStreams = tracks.some((t) => t.sourceType === 'audius' || t.sourceType === 'licensed');
 
   const handlePlayAll = () => {
     if (tracks.length === 0) return;
@@ -255,7 +255,7 @@ export function PlaylistPage() {
 
             <button
               type="button"
-              onClick={() => toggleDownloadPlaylist(playlist.id, hasYoutubeTracks)}
+              onClick={() => toggleDownloadPlaylist(playlist.id, hasExternalStreams)}
               aria-label="Download authorized tracks"
               title={playlistDownloaded ? 'Offline Cached' : 'Download Authorized Audio'}
               className={`p-2.5 rounded-full border transition-all cursor-pointer ${
@@ -344,8 +344,8 @@ export function PlaylistPage() {
             <h2 className="text-base font-bold text-white">This playlist is empty</h2>
             <p className="text-xs text-[#8F96A3] mt-1">
               {playlist.isLikedCollection
-                ? 'Tap the heart icon on any track or YouTube video to save it here.'
-                : 'Add authorized tracks or search results to start building this playlist.'}
+                ? 'Tap the heart icon on any studio or Audius track to save it here.'
+                : 'Add studio tracks or Audius search results to start building this playlist.'}
             </p>
           </div>
           {playlist.isUserCreated ? (
@@ -412,7 +412,7 @@ export function PlaylistPage() {
             <div>
               <h3 className="font-display text-base font-bold text-white">Add Tracks</h3>
               <p className="text-xs text-[#8F96A3]">
-                Add studio tracks directly or add any YouTube search result from Search
+                Add studio tracks directly or add any track from Search
               </p>
             </div>
             <button
